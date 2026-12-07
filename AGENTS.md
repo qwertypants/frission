@@ -1,4 +1,4 @@
-# its frisson conventions
+# its fission conventions
 
 - Keep music theory in `src/lib/music-theory`, deterministic and independent of React and audio.
 - Represent progression roots by major-scale degree plus chromatic alteration; represent slash bass with the same explicit type.

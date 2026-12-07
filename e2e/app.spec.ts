@@ -43,7 +43,7 @@ test('plays progression controls without runtime errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Frisson' }).click();
+  await page.getByRole('button', { name: 'Fission' }).click();
   await page.getByRole('button', { name: 'Falling' }).click();
   await expect(page.locator('.sequence-chord')).toHaveCount(7);
   await expect(page).toHaveURL(/progression=falling/);
@@ -123,7 +123,7 @@ test('pressed keys and labels meet targeted contrast in both themes', async ({ p
 });
 
 
-test('Explore tabs and Frisson have no automated WCAG A or AA findings in either theme', async ({ page }) => {
+test('Explore tabs and Fission have no automated WCAG A or AA findings in either theme', async ({ page }) => {
   await page.goto('/?key=Db&scale=major');
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
@@ -132,9 +132,9 @@ test('Explore tabs and Frisson have no automated WCAG A or AA findings in either
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(result.violations, `${theme} ${tab}`).toEqual([]);
     }
-    await page.getByRole('button', { name: 'Frisson' }).click();
+    await page.getByRole('button', { name: 'Fission' }).click();
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(result.violations, `${theme} Frisson`).toEqual([]);
+    expect(result.violations, `${theme} Fission`).toEqual([]);
     await page.getByRole('button', { name: 'Explore' }).click();
   }
 });

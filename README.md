@@ -1,8 +1,8 @@
-# its frisson.
+# its fission.
 
 Learn the rules. Discover the feeling.
 
-A client-side harmony explorer for musicians. Explore major and natural minor scales through Triads and Sevenths tabs with larger C–B piano diagrams for each chord. Compare shows all 14 chords together, and Scale shows notes and step patterns. Hear any chord or its individual notes, and transpose eight curated progression ideas through all twelve roots. Frisson descriptions are musical interpretations, not promises of an emotional response.
+A client-side harmony explorer for musicians. Explore major and natural minor scales through Triads and Sevenths tabs with larger C–B piano diagrams for each chord. Compare shows all 14 chords together, and Scale shows notes and step patterns. Hear any chord or its individual notes, and transpose eight curated progression ideas through all twelve roots. Fission descriptions are musical interpretations, not promises of an emotional response.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. The Frisson view uses major-key templates; when a minor scale is selected, it clearly shows that the progression playback uses the parallel major key.
+Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. The Fission view uses major-key templates; when a minor scale is selected, it clearly shows that the progression playback uses the parallel major key.
 
 ## Verify
 
@@ -37,7 +37,7 @@ Connect this repository to Cloudflare Pages with build command `npm run build` a
 - `src/lib/audio/`: Tone.js synthesis and playback scheduling
 - `src/components/MiniPiano.tsx`: C–B chord-shape diagrams for all 14 chords
 - `src/components/Piano.tsx`: retained keyboard component for future instrument views
-- `src/App.tsx`: Explore, Frisson, state, and controls
+- `src/App.tsx`: Explore, Fission, state, and controls
 - `src/tests/`, `e2e/`: unit and browser checks
 
 See `AGENTS.md` for project conventions and `docs/checklist.md` for delivery status.

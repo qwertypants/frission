@@ -5,7 +5,7 @@
 - [x] Implement and test theory engine
 - [x] Build Explore and piano
 - [x] Integrate audio
-- [x] Build Frisson progressions
+- [x] Build Fission progressions
 - [x] Refine responsive and accessible interface
 - [x] Run tests, lint, type check, build, browser inspection
 - [x] Document development and deployment
@@ -21,7 +21,7 @@
 
 - [x] Fit all seven triad and seventh chord cards above a 320 × 667 fold
 - [x] Keep the W/H legend readable at 320 px
-- [x] Recheck desktop, phone, and Frisson layouts
+- [x] Recheck desktop, phone, and Fission layouts
 
 ## All-chords Explore pass
 
@@ -49,4 +49,4 @@
 
 - [x] Add visible key depth and a root dot independent of color
 - [x] Check pressed key, root marker, selected border, and note-label contrast in both themes
-- [x] Scan Explore tabs and Frisson in dark and light mode with axe
+- [x] Scan Explore tabs and Fission in dark and light mode with axe

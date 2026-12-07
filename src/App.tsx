@@ -16,7 +16,7 @@ const shortQuality = (quality: ChordQuality) => ({ major7: 'Major 7', minor7: 'M
 
 function App() {
   const [prefs, setPrefs] = useState<Preferences>(initialPreferences);
-  const [view, setView] = useState<'explore' | 'frisson'>(initialUrl.progression ? 'frisson' : 'explore');
+  const [view, setView] = useState<'explore' | 'fission'>(initialUrl.progression ? 'fission' : 'explore');
   const [selectedDegree, setSelectedDegree] = useState(1);
   const [exploreTab, setExploreTab] = useState<ExploreTab>(initialPreferences.chordType === 'seventh' ? 'sevenths' : 'triads');
   const [progressionId, setProgressionId] = useState(initialProgression);
@@ -36,7 +36,7 @@ function App() {
     savePreferences(prefs);
     document.documentElement.dataset.theme = prefs.theme;
     setVolume(prefs.volume);
-    writeUrl(prefs.key, prefs.scale, view === 'frisson' ? progressionId : undefined);
+    writeUrl(prefs.key, prefs.scale, view === 'fission' ? progressionId : undefined);
   }, [prefs, view, progressionId]);
   useEffect(() => onPlaybackChange(setPlaying), []);
   useEffect(() => () => dispose(), []);
@@ -78,13 +78,13 @@ function App() {
   return <div className="app-shell">
     <header className="site-header">
       <div className="header-main">
-        <div className="brand-block"><a className="wordmark" href="/" aria-label="its frisson home">its <em>frisson.</em></a><p>Learn the rules. Discover the feeling.</p></div>
+        <div className="brand-block"><a className="wordmark" href="/" aria-label="its fission home">its <em>fission.</em></a><p>Learn the rules. Discover the feeling.</p></div>
         <div className="header-actions">
           <button className="icon-button" aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => update({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}>{prefs.theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
           <button className="icon-button" aria-label={copied ? 'Link copied' : 'Share current view'} onClick={() => void share()}><Copy size={17}/></button>
         </div>
       </div>
-      <nav className="main-nav" aria-label="Primary navigation"><button className={view === 'explore' ? 'current' : ''} onClick={() => setView('explore')}>Explore</button><button className={view === 'frisson' ? 'current' : ''} onClick={() => setView('frisson')}>Frisson</button></nav>
+      <nav className="main-nav" aria-label="Primary navigation"><button className={view === 'explore' ? 'current' : ''} onClick={() => setView('explore')}>Explore</button><button className={view === 'fission' ? 'current' : ''} onClick={() => setView('fission')}>Fission</button></nav>
     </header>
     <main className="workspace">
       <div className="key-picker"><label className="sr-only" htmlFor="key-scale">Key and scale</label><select id="key-scale" aria-label="Key and scale" value={`${prefs.key}:${prefs.scale}`} onChange={event => changeKeyAndScale(event.target.value)}>{(['major', 'minor'] as const).map(id => <optgroup key={id} label={id === 'major' ? 'Major scales' : 'Natural minor scales'}>{ROOTS.map(root => <option key={`${root}:${id}`} value={`${root}:${id}`}>{pretty(root)} {id === 'major' ? 'major' : 'natural minor'}</option>)}</optgroup>)}</select><ChevronDown size={18} aria-hidden="true"/></div>
@@ -106,8 +106,8 @@ function App() {
           <p className="compact-explanation">{explainQuality(selected)} All its notes belong to this scale.</p>
           <p className="compact-formula">Formula {selected.formula.join(' · ')} <span>Semitones {selected.offsets.join(' · ')}</span></p>
         </section>
-      </> : <section className="frisson-section" aria-label="Frisson progressions">
-        <div className="section-heading"><h2 className="section-label">01 / Frisson progressions</h2><p>Curated harmonic ideas in {pretty(prefs.key)} major. Musical chills are personal.</p></div>
+      </> : <section className="fission-section" aria-label="Fission progressions">
+        <div className="section-heading"><h2 className="section-label">01 / Fission progressions</h2><p>Curated harmonic ideas in {pretty(prefs.key)} major. Musical chills are personal.</p></div>
         {prefs.scale === 'minor' && <div className="compatibility"><CircleHelp size={18}/><p>These templates use a major-key framework. Playback uses the parallel {pretty(prefs.key)} major key.</p></div>}
         <div className="progression-layout"><div className="progression-list" aria-label="Progression collection">{progressions.map(item => <button key={item.id} className={`progression-item ${progressionId === item.id ? 'selected' : ''}`} onClick={() => setProgressionId(item.id)} aria-pressed={progressionId === item.id}><span><strong>{item.name}</strong><small>{item.mood}</small></span><ChevronRight size={17}/></button>)}</div>
           <div className="progression-detail"><div className="progression-heading"><span className="section-label">02 / Selected progression</span><h3>{progression.name}</h3><p>{progression.mood}</p></div><div className="progression-formula"><span>Formula</span><strong>{progressionChords.map(chord => chord.roman).join(' – ')}</strong></div><div className="sequence" aria-label="Progression chords">{progressionChords.map((chord, index) => <button key={index} className={`sequence-chord ${step === index ? 'playing' : ''}`} onClick={() => void playChord(chord, prefs.volume, prefs.arpeggiate)} aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}`}><small>{chord.roman}</small><strong>{pretty(chord.symbol)}</strong><span>{chord.diatonic ? 'In key' : 'Borrowed / chromatic'}</span></button>)}</div><div className="technique"><span>{progression.technique}</span><p>{progression.explanation}</p></div><div className="playback-bar"><button className="primary-play" onClick={() => { if (playing) { stop(); setStep(-1); } else void playProgression(progressionChords, prefs.tempo, prefs.volume, prefs.arpeggiate, setStep); }}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}{playing ? 'Stop progression' : 'Play progression'}</button><button className="reset-button" onClick={() => { stop(); setStep(-1); }} aria-label="Stop playback"><RotateCcw size={17}/></button></div></div>
@@ -115,7 +115,7 @@ function App() {
       </section>}
       <details className="playback-settings"><summary><Volume2 size={17}/> Playback settings <ChevronDown size={16}/></summary><div className="settings-fields"><label>Tempo <strong>{prefs.tempo} BPM</strong><input type="range" min="50" max="160" value={prefs.tempo} onChange={event => update({ tempo: Number(event.target.value) })}/></label><label>Volume <strong>{prefs.volume} dB</strong><input type="range" min="-30" max="0" value={prefs.volume} onChange={event => update({ volume: Number(event.target.value) })}/></label><label className="toggle-setting"><input type="checkbox" checked={prefs.arpeggiate} onChange={event => update({ arpeggiate: event.target.checked })}/> Arpeggiate chords</label></div></details>
     </main>
-    <footer><span>its <em>frisson.</em></span><small>Learn the rules. Discover the feeling.</small></footer>
+    <footer><span>its <em>fission.</em></span><small>Learn the rules. Discover the feeling.</small></footer>
   </div>;
 }
 export default App;
