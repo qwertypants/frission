@@ -1,0 +1,43 @@
+# its frisson.
+
+Learn the rules. Discover the feeling.
+
+A client-side harmony explorer for musicians. Explore major and natural minor scales through Triads and Sevenths tabs with larger C–B piano diagrams for each chord. Compare shows all 14 chords together, and Scale shows notes and step patterns. Hear any chord or its individual notes, and transpose eight curated progression ideas through all twelve roots. Frisson descriptions are musical interpretations, not promises of an emotional response.
+
+## Run locally
+
+Requires Node.js 20 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. The Frisson view uses major-key templates; when a minor scale is selected, it clearly shows that the progression playback uses the parallel major key.
+
+## Verify
+
+```sh
+npm test
+npm run lint
+npm run build
+npm run e2e
+```
+
+Vitest covers all 12 major and natural minor scales, enharmonic spelling, diatonic harmony, interval formulas, progressions, borrowed and slash chords, keyboard position calculations, and URL parsing. Playwright checks desktop and phone interaction flows. The Playwright server uses port 4187.
+
+## Deploy to Cloudflare Pages
+
+Connect this repository to Cloudflare Pages with build command `npm run build` and output directory `dist`. No environment variables or server functions are needed. The app uses localStorage for preferences and query parameters for shareable keys, scales, and progressions.
+
+## Code layout
+
+- `src/lib/music-theory/`: deterministic scale, chord, notation, and keyboard calculations
+- `src/data/progressions.ts`: degree-based progression templates
+- `src/lib/audio/`: Tone.js synthesis and playback scheduling
+- `src/components/MiniPiano.tsx`: C–B chord-shape diagrams for all 14 chords
+- `src/components/Piano.tsx`: retained keyboard component for future instrument views
+- `src/App.tsx`: Explore, Frisson, state, and controls
+- `src/tests/`, `e2e/`: unit and browser checks
+
+See `AGENTS.md` for project conventions and `docs/checklist.md` for delivery status.
