@@ -78,7 +78,7 @@ function App() {
   return <div className="app-shell">
     <header className="site-header">
       <div className="header-main">
-        <div className="brand-block"><a className="wordmark" href="/" aria-label="its fission home">its <em>fission.</em></a><p>Learn the rules. Discover the feeling.</p></div>
+        <div className="brand-block"><a className="wordmark" href={import.meta.env.BASE_URL} aria-label="its fission home">its <em>fission.</em></a><p>Learn the rules. Discover the feeling.</p></div>
         <div className="header-actions">
           <button className="icon-button" aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => update({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}>{prefs.theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
           <button className="icon-button" aria-label={copied ? 'Link copied' : 'Share current view'} onClick={() => void share()}><Copy size={17}/></button>

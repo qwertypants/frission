@@ -26,9 +26,13 @@ npm run e2e
 
 Vitest covers all 12 major and natural minor scales, enharmonic spelling, diatonic harmony, interval formulas, progressions, borrowed and slash chords, keyboard position calculations, and URL parsing. Playwright checks desktop and phone interaction flows. The Playwright server uses port 4187.
 
-## Deploy to Cloudflare Pages
+## Deploy to GitHub Pages
 
-Connect this repository to Cloudflare Pages with build command `npm run build` and output directory `dist`. No environment variables or server functions are needed. The app uses localStorage for preferences and query parameters for shareable keys, scales, and progressions.
+Pushes and merges to `main` deploy automatically through `.github/workflows/deploy-pages.yml`. The workflow installs dependencies, runs lint, unit tests, browser tests, and the production build, then publishes `dist` with GitHub Pages. The build uses the `/frission/` base path.
+
+Enable **GitHub Actions** as the Pages publishing source in the repository settings. The site is available at `https://qwertypants.github.io/frission/` after the workflow succeeds. You can also start the workflow manually from the Actions tab.
+
+For a local check of the Pages build, run `GITHUB_PAGES=true npm run build` and `npm run preview`; the preview URL is under `/frission/`. The app uses localStorage for preferences and query parameters for shareable keys, scales, and progressions.
 
 ## Code layout
 
