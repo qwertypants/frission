@@ -1,5 +1,6 @@
 import { midiFor, type Chord } from '../music-theory';
 import type * as ToneType from 'tone';
+const outputLevelDb = -12;
 let tone: typeof ToneType | null = null;
 let synth: ToneType.PolySynth | null = null;
 let output: ToneType.Volume | null = null;
@@ -8,17 +9,15 @@ let generation = 0;
 const callbacks = new Set<(value: boolean) => void>();
 function setPlaying(value: boolean) { callbacks.forEach(cb => cb(value)); }
 export function onPlaybackChange(callback: (value: boolean) => void) { callbacks.add(callback); return () => { callbacks.delete(callback); }; }
-async function ready(volume: number) {
+async function ready() {
   tone ??= await import('tone');
   await tone.start();
-  if (!output) { output = new tone.Volume(volume).toDestination(); synth = new tone.PolySynth(tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.018, decay: 0.28, sustain: 0.22, release: 1.2 } }).connect(output); }
-  output.volume.value = volume;
+  if (!output) { output = new tone.Volume(outputLevelDb).toDestination(); synth = new tone.PolySynth(tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.018, decay: 0.28, sustain: 0.22, release: 1.2 } }).connect(output); }
   return tone;
 }
-export function setVolume(value: number) { if (output) output.volume.value = value; }
 export function stop() { generation++; timers.forEach(clearTimeout); timers = []; synth?.releaseAll(); setPlaying(false); }
 function hz(midi: number) { return tone!.Frequency(midi, 'midi').toFrequency(); }
-export async function playNote(note: string, volume: number, octave = 4) { await ready(volume); synth?.triggerAttackRelease(hz(midiFor(note, octave)), '8n'); }
+export async function playNote(note: string, octave = 4) { await ready(); synth?.triggerAttackRelease(hz(midiFor(note, octave)), '8n'); }
 function voiced(chord: Chord, previous?: number[]): number[] {
   const notes = chord.notes.map(n => midiFor(n, 4));
   if (!previous) return withBass(chord, notes);
@@ -27,13 +26,13 @@ function voiced(chord: Chord, previous?: number[]): number[] {
 }
 function withBass(chord: Chord, notes: number[]) { if (!chord.bass) return notes; let bass = midiFor(chord.bass, 3); while (bass >= Math.min(...notes)) bass -= 12; return [bass, ...notes]; }
 function score(next: number[], previous: number[]) { return next.reduce((sum, n) => sum + Math.min(...previous.map(p => Math.abs(n-p))), 0); }
-export async function playChord(chord: Chord, volume: number, arpeggiate = false) {
-  stop(); const run = generation; await ready(volume); if (run !== generation) return; const notes = voiced(chord);
+export async function playChord(chord: Chord, arpeggiate = false) {
+  stop(); const run = generation; await ready(); if (run !== generation) return; const notes = voiced(chord);
   if (arpeggiate) notes.forEach((n,i) => { timers.push(window.setTimeout(() => synth?.triggerAttackRelease(hz(n), '4n'), i * 110)); });
   else synth?.triggerAttackRelease(notes.map(hz), '2n');
 }
-export async function playProgression(chords: Chord[], tempo: number, volume: number, arpeggiate: boolean, onStep: (step: number) => void) {
-  stop(); const run = generation; await ready(volume); if (run !== generation) return; setPlaying(true);
+export async function playProgression(chords: Chord[], tempo: number, arpeggiate: boolean, onStep: (step: number) => void) {
+  stop(); const run = generation; await ready(); if (run !== generation) return; setPlaying(true);
   const beat = 60000 / tempo;
   let previous: number[] | undefined;
   chords.forEach((chord, i) => {

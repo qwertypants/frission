@@ -35,6 +35,44 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('scale tones can be played from the keyboard and note labels', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      start.call(this, when);
+      document.dispatchEvent(new Event('scale-test-oscillator-start'));
+    };
+    let starts = 0;
+    document.addEventListener('scale-test-oscillator-start', () => {
+      document.documentElement.dataset.oscillatorStarts = String(++starts);
+    });
+  });
+  await page.goto('/?key=F%23&scale=major');
+  await page.getByRole('tab', { name: 'Scale' }).click();
+
+  const keyboard = page.getByRole('group', { name: 'Scale keyboard' });
+  const notes = page.getByRole('group', { name: 'Scale notes' });
+  await expect(keyboard.getByRole('button')).toHaveCount(7);
+  await expect(notes.getByRole('button')).toHaveCount(7);
+
+  const blackKey = keyboard.getByRole('button', { name: 'Play F♯', exact: true });
+  const noteLabel = notes.getByRole('button', { name: 'Play E♯' });
+  const audioStarts = () => page.locator('html').evaluate(element => Number(element.dataset.oscillatorStarts ?? 0));
+  let previousStarts = await audioStarts();
+  if (testInfo.project.use.hasTouch) await blackKey.tap();
+  else await blackKey.click();
+  await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
+
+  previousStarts = await audioStarts();
+  if (testInfo.project.use.hasTouch) await noteLabel.tap();
+  else await noteLabel.press('Enter');
+  await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
+
+  previousStarts = await audioStarts();
+  await keyboard.getByRole('button', { name: 'Play E♯' }).press('Space');
+  await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
+});
+
 test('arrow keys move between Explore tabs', async ({ page }) => {
   await page.goto('/');
   const triads = page.getByRole('tab', { name: 'Triads' });

@@ -1,6 +1,6 @@
 import { ROOTS, type Root, type ScaleId, type ChordType } from './music-theory';
-export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; volume: number; tempo: number; theme: 'dark' | 'light'; arpeggiate: boolean };
-export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', volume:-12, tempo:84, theme:'dark', arpeggiate:false };
+export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; tempo: number; theme: 'dark' | 'light'; arpeggiate: boolean };
+export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', tempo:84, theme:'dark', arpeggiate:false };
 const preferencesKey = 'its-fission-preferences';
 const legacyPreferencesKey = 'its-frisson-preferences';
 
@@ -9,7 +9,9 @@ export function readPreferences(): Preferences {
     const current = localStorage.getItem(preferencesKey);
     const legacy = current === null ? localStorage.getItem(legacyPreferencesKey) : null;
     const saved = JSON.parse(current ?? legacy ?? '{}') as Partial<Preferences>;
-    const preferences = { ...defaults, ...saved, key: ROOTS.includes(saved.key as Root) ? saved.key as Root : defaults.key };
+    const { scale = defaults.scale, chordType = defaults.chordType, tempo = defaults.tempo, theme = defaults.theme, arpeggiate = defaults.arpeggiate } = saved;
+    const key = saved.key && ROOTS.includes(saved.key) ? saved.key : defaults.key;
+    const preferences = { key, scale, chordType, tempo, theme, arpeggiate };
 
     if (legacy !== null) {
       try {

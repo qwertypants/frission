@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MiniPiano } from './components/MiniPiano';
-import { ChevronDown, Copy, Moon, Pause, Play, RefreshCw, Sun, Volume2 } from 'lucide-react';
+import { ChevronDown, Moon, Pause, Play, RefreshCw, Sun } from 'lucide-react';
 import { progressions, type ProgressionTemplate } from './data/progressions';
-import { dispose, onPlaybackChange, playChord, playNote, playProgression, setVolume, stop } from './lib/audio/engine';
+import { dispose, onPlaybackChange, playChord, playNote, playProgression, stop } from './lib/audio/engine';
 import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordType, type Root, type ScaleId } from './lib/music-theory';
 import { generatedChords, generateProgression, parseProgressionId, progressionId, type ProgressionDegrees } from './lib/music-theory/progression';
 import { readPreferences, readUrl, savePreferences, writeUrl, type Preferences } from './lib/storage';
@@ -29,7 +29,6 @@ function App() {
   const [progression, setProgression] = useState(initialProgression);
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
-  const [copied, setCopied] = useState(false);
   const scale = useMemo(() => getScale(prefs.key, prefs.scale), [prefs.key, prefs.scale]);
   const triads = useMemo(() => diatonicChords(scale, 'triad'), [scale]);
   const sevenths = useMemo(() => diatonicChords(scale, 'seventh'), [scale]);
@@ -46,7 +45,6 @@ function App() {
   useEffect(() => {
     savePreferences(prefs);
     document.documentElement.dataset.theme = prefs.theme;
-    setVolume(prefs.volume);
     writeUrl(prefs.key, prefs.scale, view === 'fission' ? activeProgressionId : undefined);
   }, [prefs, view, activeProgressionId]);
   useEffect(() => onPlaybackChange(setPlaying), []);
@@ -65,17 +63,10 @@ function App() {
       stop();
       setStep(-1);
     } else {
-      void playProgression(progressionChords, prefs.tempo, prefs.volume, prefs.arpeggiate, setStep);
+      void playProgression(progressionChords, prefs.tempo, prefs.arpeggiate, setStep);
     }
   };
 
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch { setCopied(false); }
-  };
   const changeKeyAndScale = (value: string) => {
     const [key, scaleId] = value.split(':');
     update({ key: key as Root, scale: scaleId as ScaleId });
@@ -83,7 +74,7 @@ function App() {
   const selectChord = (chord: Chord, type: ChordType) => {
     setSelectedDegree(chord.degree);
     update({ chordType: type });
-    void playChord(chord, prefs.volume, prefs.arpeggiate);
+    void playChord(chord, prefs.arpeggiate);
   };
   const chooseExploreTab = (tab: ExploreTab) => {
     setExploreTab(tab);
@@ -99,6 +90,8 @@ function App() {
     chooseExploreTab(exploreTabs[next].id);
     document.getElementById(`explore-tab-${exploreTabs[next].id}`)?.focus();
   };
+  const playScaleNote = (note: string) => void playNote(note);
+
   const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano notes={chord.notes} root={chord.root}/></button>)}</div>;
 
 
@@ -108,7 +101,6 @@ function App() {
         <div className="brand-block"><a className="wordmark" href={import.meta.env.BASE_URL} aria-label="its fission home">its <em>fission.</em></a><p>Learn the rules. Discover the feeling.</p></div>
         <div className="header-actions">
           <button className="icon-button" aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => update({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}>{prefs.theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
-          <button className="icon-button" aria-label={copied ? 'Link copied' : 'Share current view'} onClick={() => void share()}><Copy size={17}/></button>
         </div>
       </div>
       <nav className="main-nav" aria-label="Primary navigation"><button className={view === 'explore' ? 'current' : ''} onClick={() => setView('explore')}>Explore</button><button className={view === 'fission' ? 'current' : ''} onClick={() => setView('fission')}>Fission</button></nav>
@@ -125,11 +117,21 @@ function App() {
             const seventh = sevenths[index];
             return <div className="degree-card" key={triad.degree}><div className="degree-card-heading"><span>{scale.formula[index]}</span><strong>{pretty(scale.notes[index])}</strong></div>{([triad, seventh] as const).map((chord, kind) => <button key={kind} className={`harmony-choice ${selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh') ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh')} aria-label={`${kind === 0 ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, kind === 0 ? 'triad' : 'seventh')}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano notes={chord.notes} root={chord.root}/></button>)}</div>;
           })}</div><p className="mini-keyboard-caption">Triads and sevenths together. Each keyboard maps C–B.</p></>}</div>
-          <div id="explore-panel-scale" role="tabpanel" aria-labelledby="explore-tab-scale" hidden={exploreTab !== 'scale'}>{exploreTab === 'scale' && <div className="scale-reference"><MiniPiano notes={scale.notes} root={scale.root}/><div className="scale-reference-grid">{scale.notes.map((note, index) => <div key={index}><small>{scale.formula[index]}</small><strong>{pretty(note)}</strong><span>{scale.steps[index]}</span></div>)}</div><p>Step pattern <strong>{scale.steps.join(' · ')}</strong><span>W = whole step · H = half step</span></p></div>}</div>
+          <div id="explore-panel-scale" role="tabpanel" aria-labelledby="explore-tab-scale" hidden={exploreTab !== 'scale'}>
+            {exploreTab === 'scale' && <div className="scale-reference">
+              <MiniPiano notes={scale.notes} root={scale.root} onPlayNote={playScaleNote}/>
+              <div className="scale-reference-grid" role="group" aria-label="Scale notes">
+                {scale.notes.map((note, index) => <button key={note} type="button" aria-label={`Play ${pretty(note)}`} onClick={() => playScaleNote(note)}>
+                  <small>{scale.formula[index]}</small><strong>{pretty(note)}</strong><span>{scale.steps[index]}</span>
+                </button>)}
+              </div>
+              <p>Step pattern <strong>{scale.steps.join(' · ')}</strong><span>W = whole step · H = half step</span></p>
+            </div>}
+          </div>
         </section>
         <section className="compact-anatomy" aria-label="Chord anatomy">
-          <div className="compact-anatomy-heading"><div><span className="section-label">02 / Selected chord</span><h2>{pretty(selected.symbol)} <small>{selected.roman} · {qualityLabel(selected.quality)}</small></h2></div><button className="play-button" aria-label={`Hear chord ${pretty(selected.symbol)}`} onClick={() => void playChord(selected, prefs.volume, prefs.arpeggiate)}><Play size={15} fill="currentColor"/> Play</button></div>
-          <div className="note-pads" role="group" aria-label="Chord notes">{selected.notes.map((note, index) => <button key={index} onClick={() => void playNote(note, prefs.volume)} aria-label={`Play ${pretty(note)}`}><small>{selected.formula[index]}</small><strong>{pretty(note)}</strong></button>)}</div>
+          <div className="compact-anatomy-heading"><div><span className="section-label">02 / Selected chord</span><h2>{pretty(selected.symbol)} <small>{selected.roman} · {qualityLabel(selected.quality)}</small></h2></div><button className="play-button" aria-label={`Hear chord ${pretty(selected.symbol)}`} onClick={() => void playChord(selected, prefs.arpeggiate)}><Play size={15} fill="currentColor"/> Play</button></div>
+          <div className="note-pads" role="group" aria-label="Chord notes">{selected.notes.map((note, index) => <button key={index} onClick={() => void playNote(note)} aria-label={`Play ${pretty(note)}`}><small>{selected.formula[index]}</small><strong>{pretty(note)}</strong></button>)}</div>
           <p className="compact-explanation">{explainQuality(selected)} All its notes belong to this scale.</p>
           <p className="compact-formula">Formula {selected.formula.join(' · ')} <span>Semitones {selected.offsets.join(' · ')}</span></p>
         </section>
@@ -147,7 +149,7 @@ function App() {
                 className="sequence-chord"
                 aria-current={step === index ? 'step' : undefined}
                 aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}${keyLabel}. Notes ${chord.notes.map(pretty).join(', ')}${bassLabel}`}
-                onClick={() => { setStep(-1); void playChord(chord, prefs.volume, prefs.arpeggiate); }}
+                onClick={() => { setStep(-1); void playChord(chord, prefs.arpeggiate); }}
               >
                 <span className="sequence-chord-heading">
                   <strong>{pretty(chord.symbol)}</strong>
@@ -174,7 +176,6 @@ function App() {
           </div>}
         </div>
       </section>}
-      <details className="playback-settings"><summary><Volume2 size={17}/> Playback settings <ChevronDown size={16}/></summary><div className="settings-fields"><label>Tempo <strong>{prefs.tempo} BPM</strong><input type="range" min="50" max="160" value={prefs.tempo} onChange={event => update({ tempo: Number(event.target.value) })}/></label><label>Volume <strong>{prefs.volume} dB</strong><input type="range" min="-30" max="0" value={prefs.volume} onChange={event => update({ volume: Number(event.target.value) })}/></label><label className="toggle-setting"><input type="checkbox" checked={prefs.arpeggiate} onChange={event => update({ arpeggiate: event.target.checked })}/> Arpeggiate chords</label></div></details>
     </main>
     <footer><span>its <em>fission.</em></span><small>Learn the rules. Discover the feeling.</small></footer>
   </div>;
