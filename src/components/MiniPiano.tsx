@@ -1,29 +1,37 @@
-import { chroma, isBlack, pretty, whiteIndex } from '../lib/music-theory';
+import { chroma, isBlack, pianoKeys, pretty, whiteIndex } from '../lib/music-theory';
 
-const pitches = Array.from({ length: 12 }, (_, index) => index);
-
-export function MiniPiano({ notes, root, onPlayNote }: { notes: string[]; root: string; onPlayNote?: (note: string) => void }) {
+export function MiniPiano({ notes, root, onPlayNote }: { notes: string[]; root: string; onPlayNote?: (note: string, octave: number) => void }) {
   const tones = new Map(notes.map(note => [chroma(note), note]));
   const rootChroma = chroma(root);
+  const start = 60 + (onPlayNote ? rootChroma : 0);
+  const end = start + (onPlayNote ? 12 : 11);
+  const blackKeyWidth = 0.66;
+  const edgeSpace = isBlack(start) ? blackKeyWidth / 2 : 0;
+  const width = whiteIndex(end + 1, start) + 2 * edgeSpace;
   return (
     <span className="mini-piano" role={onPlayNote ? 'group' : undefined} aria-label={onPlayNote ? 'Scale keyboard' : undefined} aria-hidden={!onPlayNote || undefined}>
-      {pitches.map(pitchClass => {
-        const midi = 60 + pitchClass;
+      {pianoKeys(start, end).map(midi => {
+        const pitchClass = midi % 12;
         const note = tones.get(pitchClass);
+        const black = isBlack(midi);
+        const octave = Math.floor(midi / 12) - 1;
         const keyProps = {
           'data-pc': pitchClass,
-          className: `mini-key ${isBlack(midi) ? 'mini-black' : 'mini-white'}${note ? ' tone' : ''}${pitchClass === rootChroma ? ' root' : ''}`,
-          style: { left: `${whiteIndex(midi, 60) / 7 * 100}%` },
+          className: `mini-key ${black ? 'mini-black' : 'mini-white'}${note ? ' tone' : ''}${pitchClass === rootChroma ? ' root' : ''}`,
+          style: {
+            left: `${(edgeSpace + whiteIndex(midi, start)) / width * 100}%`,
+            width: `${(black ? blackKeyWidth : 1) / width * 100}%`,
+          },
         };
         const label = note && <span className="mini-note">{pretty(note)}</span>;
         if (note && onPlayNote) {
           return (
-            <button key={pitchClass} {...keyProps} type="button" aria-label={`Play ${pretty(note)}`} onClick={() => onPlayNote(note)}>
+            <button key={midi} {...keyProps} type="button" aria-label={`Play ${pretty(note)}${midi === end ? ' (upper octave)' : ''}`} onClick={() => onPlayNote(note, octave)}>
               {label}
             </button>
           );
         }
-        return <span key={pitchClass} {...keyProps}>{label}</span>;
+        return <span key={midi} {...keyProps}>{label}</span>;
       })}
     </span>
   );

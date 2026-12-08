@@ -83,7 +83,6 @@
 }
 
 .mini-white {
-  width: calc(100% / 7);
   border-right: 1px solid #676f74;
   background: var(--mini-white);
 }
@@ -92,7 +91,6 @@
 
 .mini-black {
   z-index: 1;
-  width: calc(66% / 7);
   height: 58%;
   transform: translateX(-50%);
   border: 1px solid #10161c;

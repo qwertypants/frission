@@ -27,11 +27,14 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   await expect(page.locator('.scale-reference-grid strong')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C']);
   await expect(page.locator('.scale-reference p')).toContainText('W · W · H · W · W · W · H');
   const scalePiano = page.getByRole('tabpanel', { name: 'Scale' }).locator('.mini-piano');
-  await expect(scalePiano.locator('.mini-note')).toHaveText(['C', 'D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭']);
-  await expect(scalePiano.locator('.mini-black.root')).toHaveText('D♭');
+  await expect(scalePiano.locator('.mini-note')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C', 'D♭']);
+  await expect(scalePiano.locator('.mini-black.root')).toHaveText(['D♭', 'D♭']);
   await page.getByLabel('Key and scale').selectOption('F#:major');
-  await expect(scalePiano.locator('.mini-note')).toHaveText(['C♯', 'D♯', 'E♯', 'F♯', 'G♯', 'A♯', 'B']);
+  await expect(scalePiano.locator('.mini-note')).toHaveText(['F♯', 'G♯', 'A♯', 'B', 'C♯', 'D♯', 'E♯', 'F♯']);
   await expect(scalePiano.locator('.mini-white[data-pc="5"]')).toHaveText('E♯');
+  await page.getByLabel('Key and scale').selectOption('G:major');
+  await expect(scalePiano.locator('.mini-note')).toHaveText(['G', 'A', 'B', 'C', 'D', 'E', 'F♯', 'G']);
+  await expect(scalePiano.locator('.mini-white.root')).toHaveText(['G', 'G']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -52,10 +55,15 @@ test('scale tones can be played from the keyboard and note labels', async ({ pag
 
   const keyboard = page.getByRole('group', { name: 'Scale keyboard' });
   const notes = page.getByRole('group', { name: 'Scale notes' });
-  await expect(keyboard.getByRole('button')).toHaveCount(7);
   await expect(notes.getByRole('button')).toHaveCount(7);
 
   const blackKey = keyboard.getByRole('button', { name: 'Play F♯', exact: true });
+  const upperRoot = keyboard.getByRole('button', { name: 'Play F♯ (upper octave)', exact: true });
+  const keyboardBounds = (await keyboard.boundingBox())!;
+  const lowerBounds = (await blackKey.boundingBox())!;
+  const upperBounds = (await upperRoot.boundingBox())!;
+  expect(lowerBounds.x - keyboardBounds.x).toBeCloseTo(1, 0);
+  expect(keyboardBounds.x + keyboardBounds.width - upperBounds.x - upperBounds.width).toBeCloseTo(1, 0);
   const noteLabel = notes.getByRole('button', { name: 'Play E♯' });
   const audioStarts = () => page.locator('html').evaluate(element => Number(element.dataset.oscillatorStarts ?? 0));
   let previousStarts = await audioStarts();
@@ -70,6 +78,10 @@ test('scale tones can be played from the keyboard and note labels', async ({ pag
 
   previousStarts = await audioStarts();
   await keyboard.getByRole('button', { name: 'Play E♯' }).press('Space');
+  await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
+
+  previousStarts = await audioStarts();
+  await upperRoot.press('Enter');
   await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
 });
 

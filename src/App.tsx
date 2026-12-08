@@ -90,7 +90,7 @@ function App() {
     chooseExploreTab(exploreTabs[next].id);
     document.getElementById(`explore-tab-${exploreTabs[next].id}`)?.focus();
   };
-  const playScaleNote = (note: string) => void playNote(note);
+  const playScaleNote = (note: string, octave?: number) => void playNote(note, octave);
 
   const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano notes={chord.notes} root={chord.root}/></button>)}</div>;
 
