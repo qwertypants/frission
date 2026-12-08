@@ -8,14 +8,15 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   const triads = page.getByRole('tabpanel', { name: 'Triads' }).locator('.focus-chord');
   await expect(triads).toHaveCount(7);
   await expect(triads.locator('.focus-chord-top strong')).toHaveText(['D♭', 'E♭m', 'Fm', 'G♭', 'A♭', 'B♭m', 'Cdim']);
-  await expect(triads.first().locator('.focus-chord-meta')).toContainText('D♭ · F · A♭');
+  await expect(triads.first().locator('.mini-note')).toHaveText(['D♭', 'F', 'A♭']);
+  await expect(triads.first().locator('.mini-key.root .mini-note')).toHaveText('D♭');
   const triadShape = triads.first().locator('.mini-key.tone');
   expect(await triadShape.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-pc')).sort((a, b) => Number(a) - Number(b)))).toEqual(['1', '5', '8']);
   await page.getByRole('tab', { name: 'Sevenths' }).click();
   const sevenths = page.getByRole('tabpanel', { name: 'Sevenths' }).locator('.focus-chord');
   await expect(sevenths).toHaveCount(7);
   await expect(sevenths.locator('.focus-chord-top strong')).toHaveText(['D♭maj7', 'E♭m7', 'Fm7', 'G♭maj7', 'A♭7', 'B♭m7', 'Cm7♭5']);
-  await expect(sevenths.first().locator('.focus-chord-meta')).toContainText('D♭ · F · A♭ · C');
+  await expect(sevenths.first().locator('.mini-note')).toHaveText(['C', 'D♭', 'F', 'A♭']);
   await expect(page.getByRole('group', { name: 'Chord notes' }).getByRole('button')).toHaveCount(4);
   await sevenths.nth(1).click();
   await expect(page.getByRole('region', { name: 'Chord anatomy' })).toContainText('E♭m7');
@@ -44,6 +45,14 @@ test('plays progression controls without runtime errors', async ({ page }) => {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Fission' }).click();
+  const suggestions = page.getByLabel('Progression suggestions').getByRole('button');
+  await expect(suggestions).toHaveCount(4);
+  await expect(suggestions.first().locator('.progression-item-chords span')).toHaveText(['C', 'F', 'Fm', 'C']);
+  const rowBoxes = await suggestions.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  expect(rowBoxes.every((box, index) => index === 0 || box.y > rowBoxes[index - 1].y)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
+  await page.getByRole('button', { name: 'Suggest more progressions' }).click();
+  await expect(suggestions).toHaveCount(4);
   await page.getByRole('button', { name: 'Falling' }).click();
   await expect(page.locator('.sequence-chord')).toHaveCount(7);
   await expect(page).toHaveURL(/progression=falling/);
@@ -69,6 +78,8 @@ test('fits chord tabs above the fold on a narrow phone', async ({ page }) => {
     await page.getByRole('tab', { name }).click();
     const panel = page.getByRole('tabpanel', { name });
     const grid = panel.locator(name === 'Compare' ? '.harmony-grid' : '.focus-chord-grid');
+    const keyboard = grid.locator('.mini-piano').first();
+    expect((await keyboard.boundingBox())?.height).toBeGreaterThanOrEqual(name === 'Compare' ? 34 : 58);
     expect(await grid.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThan(667);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
@@ -102,23 +113,23 @@ test('pressed keys and labels meet targeted contrast in both themes', async ({ p
         blackTone: bg(first.querySelector('.mini-black.tone:not(.root)')!),
         whiteRoot: bg(third.querySelector('.mini-white.root')!),
         blackRoot: bg(first.querySelector('.mini-black.root')!),
-        whiteRootDot: getComputedStyle(third.querySelector('.mini-white.root')!, '::after').backgroundColor,
-        blackRootDot: getComputedStyle(first.querySelector('.mini-black.root')!, '::after').backgroundColor,
-        label: getComputedStyle(first.querySelector('.focus-chord-meta span:last-child')!).color,
+        whiteRootBadge: bg(third.querySelector('.mini-white.root .mini-note')!),
+        blackRootBadge: bg(first.querySelector('.mini-black.root .mini-note')!),
+        rootLabel: getComputedStyle(first.querySelector('.mini-key.root .mini-note')!).color,
+        toneLabel: getComputedStyle(first.querySelector('.mini-key.tone:not(.root) .mini-note')!).color,
         card: bg(first),
         selectedBorder: getComputedStyle(first).borderColor,
-        pressedOffset: getComputedStyle(first.querySelector('.mini-black.root')!).top,
       };
     });
     expect(contrastRatio(colors.whiteTone, colors.white)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colors.blackTone, colors.black)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colors.whiteRoot, colors.white)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colors.blackRoot, colors.black)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.whiteRootDot, colors.whiteRoot)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.blackRootDot, colors.blackRoot)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.label, colors.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.whiteRootBadge, colors.whiteRoot)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.blackRootBadge, colors.blackRoot)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.rootLabel, colors.blackRootBadge)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.toneLabel, colors.whiteTone)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colors.selectedBorder, colors.card)).toBeGreaterThanOrEqual(3);
-    expect(colors.pressedOffset).toBe('3px');
   }
 });
 

@@ -15,6 +15,10 @@ npm run dev
 
 Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. The Fission view uses major-key templates; when a minor scale is selected, it clearly shows that the progression playback uses the parallel major key.
 
+## Install and use offline
+
+Open the app once while online so it can cache the production build. Use your browser’s install command to add it as a standalone app. On iPhone or iPad, open Safari’s Share menu and choose **Add to Home Screen**. Explore, Fission, playback, and shared progression links work offline once the app is cached.
+
 ## Verify
 
 ```sh
@@ -24,7 +28,7 @@ npm run build
 npm run e2e
 ```
 
-Vitest covers all 12 major and natural minor scales, enharmonic spelling, diatonic harmony, interval formulas, progressions, borrowed and slash chords, keyboard position calculations, and URL parsing. Playwright checks desktop and phone interaction flows. The Playwright server uses port 4187.
+Vitest covers all 12 major and natural minor scales, enharmonic spelling, diatonic harmony, interval formulas, progressions, borrowed and slash chords, keyboard position calculations, and URL parsing. Playwright builds the app and checks desktop and phone interactions, including offline playback. The Playwright server uses port 4187.
 
 ## Deploy to GitHub Pages
 

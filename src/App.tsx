@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MiniPiano } from './components/MiniPiano';
-import { ChevronDown, ChevronRight, CircleHelp, Copy, Moon, Pause, Play, RotateCcw, Sun, Volume2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, CircleHelp, Copy, Moon, Pause, Play, RefreshCw, RotateCcw, Sun, Volume2 } from 'lucide-react';
 import { progressions } from './data/progressions';
 import { dispose, onPlaybackChange, playChord, playNote, playProgression, setVolume, stop } from './lib/audio/engine';
-import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordQuality, type ChordType, type Root, type ScaleId } from './lib/music-theory';
+import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordType, type Root, type ScaleId } from './lib/music-theory';
 import { readPreferences, readUrl, savePreferences, writeUrl, type Preferences } from './lib/storage';
 
 const initialUrl = readUrl(location.search);
 const savedPreferences = readPreferences();
 const initialPreferences = { ...savedPreferences, key: initialUrl.key ?? savedPreferences.key, scale: initialUrl.scale ?? savedPreferences.scale };
 const initialProgression = progressions.find(item => item.id === initialUrl.progression)?.id ?? 'bittersweet';
+const suggestionsPerPage = 4;
 type ExploreTab = 'triads' | 'sevenths' | 'compare' | 'scale';
 const exploreTabs: { id: ExploreTab; label: string }[] = [{ id: 'triads', label: 'Triads' }, { id: 'sevenths', label: 'Sevenths' }, { id: 'compare', label: 'Compare' }, { id: 'scale', label: 'Scale' }];
-const shortQuality = (quality: ChordQuality) => ({ major7: 'Major 7', minor7: 'Minor 7', dominant7: 'Dominant 7', 'half-diminished7': 'Half-dim 7' } as Partial<Record<ChordQuality, string>>)[quality] ?? qualityLabel(quality);
 
 function App() {
   const [prefs, setPrefs] = useState<Preferences>(initialPreferences);
@@ -20,6 +20,7 @@ function App() {
   const [selectedDegree, setSelectedDegree] = useState(1);
   const [exploreTab, setExploreTab] = useState<ExploreTab>(initialPreferences.chordType === 'seventh' ? 'sevenths' : 'triads');
   const [progressionId, setProgressionId] = useState(initialProgression);
+  const [suggestionPage, setSuggestionPage] = useState(() => Math.floor(progressions.findIndex(item => item.id === initialProgression) / suggestionsPerPage));
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
   const [copied, setCopied] = useState(false);
@@ -30,6 +31,12 @@ function App() {
   const progression = progressions.find(item => item.id === progressionId)!;
   const majorScale = useMemo(() => getScale(prefs.key, 'major'), [prefs.key]);
   const progressionChords = useMemo(() => progression.chords.map(spec => chordFromSpec(majorScale, spec)), [majorScale, progression]);
+  const suggestions = progressions.slice(suggestionPage * suggestionsPerPage, (suggestionPage + 1) * suggestionsPerPage);
+  const regenerateSuggestions = () => {
+    const nextPage = (suggestionPage + 1) % Math.ceil(progressions.length / suggestionsPerPage);
+    setSuggestionPage(nextPage);
+    setProgressionId(progressions[nextPage * suggestionsPerPage].id);
+  };
   const update = (change: Partial<Preferences>) => setPrefs(current => ({ ...current, ...change }));
 
   useEffect(() => {
@@ -72,7 +79,7 @@ function App() {
     chooseExploreTab(exploreTabs[next].id);
     document.getElementById(`explore-tab-${exploreTabs[next].id}`)?.focus();
   };
-  const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><span>{chord.roman}</span><strong>{pretty(chord.symbol)}</strong></div><div className="focus-chord-meta"><span>{shortQuality(chord.quality)}</span><span>{chord.notes.map(pretty).join(' · ')}</span></div><MiniPiano chord={chord}/></button>)}</div>;
+  const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano chord={chord}/></button>)}</div>;
 
 
   return <div className="app-shell">
@@ -96,7 +103,7 @@ function App() {
           <div id="explore-panel-sevenths" role="tabpanel" aria-labelledby="explore-tab-sevenths" hidden={exploreTab !== 'sevenths'}>{exploreTab === 'sevenths' && chordTiles(sevenths, 'seventh')}</div>
           <div id="explore-panel-compare" role="tabpanel" aria-labelledby="explore-tab-compare" hidden={exploreTab !== 'compare'}>{exploreTab === 'compare' && <><div className="harmony-column-heads" aria-hidden="true"><span>Degree</span><span>Triad</span><span>Seventh</span></div><div className="harmony-grid">{triads.map((triad, index) => {
             const seventh = sevenths[index];
-            return <div className="degree-card" key={triad.degree}><div className="degree-card-heading"><span>{scale.formula[index]}</span><strong>{pretty(scale.notes[index])}</strong></div>{([triad, seventh] as const).map((chord, kind) => <button key={kind} className={`harmony-choice ${selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh') ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh')} aria-label={`${kind === 0 ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, kind === 0 ? 'triad' : 'seventh')}><small><span className="type-label">{kind === 0 ? 'TRIAD · ' : 'SEVENTH · '}</span>{shortQuality(chord.quality)}</small><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span><MiniPiano chord={chord}/></button>)}</div>;
+            return <div className="degree-card" key={triad.degree}><div className="degree-card-heading"><span>{scale.formula[index]}</span><strong>{pretty(scale.notes[index])}</strong></div>{([triad, seventh] as const).map((chord, kind) => <button key={kind} className={`harmony-choice ${selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh') ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh')} aria-label={`${kind === 0 ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, kind === 0 ? 'triad' : 'seventh')}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano chord={chord}/></button>)}</div>;
           })}</div><p className="mini-keyboard-caption">Triads and sevenths together. Each keyboard maps C–B.</p></>}</div>
           <div id="explore-panel-scale" role="tabpanel" aria-labelledby="explore-tab-scale" hidden={exploreTab !== 'scale'}>{exploreTab === 'scale' && <div className="scale-reference"><div className="scale-reference-grid">{scale.notes.map((note, index) => <div key={index}><small>{scale.formula[index]}</small><strong>{pretty(note)}</strong><span>{scale.steps[index]}</span></div>)}</div><p>Step pattern <strong>{scale.steps.join(' · ')}</strong><span>W = whole step · H = half step</span></p></div>}</div>
         </section>
@@ -107,9 +114,9 @@ function App() {
           <p className="compact-formula">Formula {selected.formula.join(' · ')} <span>Semitones {selected.offsets.join(' · ')}</span></p>
         </section>
       </> : <section className="fission-section" aria-label="Fission progressions">
-        <div className="section-heading"><h2 className="section-label">01 / Fission progressions</h2><p>Curated harmonic ideas in {pretty(prefs.key)} major. Musical chills are personal.</p></div>
+        <div className="section-heading fission-heading"><div><h2 className="section-label">01 / Fission progressions</h2><p>Curated harmonic ideas in {pretty(prefs.key)} major. Musical chills are personal.</p></div><button className="icon-button regenerate-button" type="button" aria-label="Suggest more progressions" title="Suggest more progressions" onClick={regenerateSuggestions}><RefreshCw size={18} aria-hidden="true"/></button></div>
         {prefs.scale === 'minor' && <div className="compatibility"><CircleHelp size={18}/><p>These templates use a major-key framework. Playback uses the parallel {pretty(prefs.key)} major key.</p></div>}
-        <div className="progression-layout"><div className="progression-list" aria-label="Progression collection">{progressions.map(item => <button key={item.id} className={`progression-item ${progressionId === item.id ? 'selected' : ''}`} onClick={() => setProgressionId(item.id)} aria-pressed={progressionId === item.id}><span><strong>{item.name}</strong><small>{item.mood}</small></span><ChevronRight size={17}/></button>)}</div>
+        <div className="progression-layout"><div className="progression-list" aria-label="Progression suggestions">{suggestions.map(item => <button key={item.id} className={`progression-item ${progressionId === item.id ? 'selected' : ''}`} onClick={() => setProgressionId(item.id)} aria-pressed={progressionId === item.id}><span className="progression-item-info"><strong>{item.name}</strong><small>{item.mood}</small></span><span className="progression-item-chords">{item.chords.map((spec, index) => <span key={index}>{pretty(chordFromSpec(majorScale, spec).symbol)}</span>)}</span><ChevronRight size={17} aria-hidden="true"/></button>)}</div>
           <div className="progression-detail"><div className="progression-heading"><span className="section-label">02 / Selected progression</span><h3>{progression.name}</h3><p>{progression.mood}</p></div><div className="progression-formula"><span>Formula</span><strong>{progressionChords.map(chord => chord.roman).join(' – ')}</strong></div><div className="sequence" aria-label="Progression chords">{progressionChords.map((chord, index) => <button key={index} className={`sequence-chord ${step === index ? 'playing' : ''}`} onClick={() => void playChord(chord, prefs.volume, prefs.arpeggiate)} aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}`}><small>{chord.roman}</small><strong>{pretty(chord.symbol)}</strong><span>{chord.diatonic ? 'In key' : 'Borrowed / chromatic'}</span></button>)}</div><div className="technique"><span>{progression.technique}</span><p>{progression.explanation}</p></div><div className="playback-bar"><button className="primary-play" onClick={() => { if (playing) { stop(); setStep(-1); } else void playProgression(progressionChords, prefs.tempo, prefs.volume, prefs.arpeggiate, setStep); }}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}{playing ? 'Stop progression' : 'Play progression'}</button><button className="reset-button" onClick={() => { stop(); setStep(-1); }} aria-label="Stop playback"><RotateCcw size={17}/></button></div></div>
         </div>
       </section>}
