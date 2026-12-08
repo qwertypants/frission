@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { chordFromSpec, chroma, diatonicChords, getScale, isBlack, midiFor, pianoKeys, pretty, roman, ROOTS, whiteIndex } from '../lib/music-theory';
+import { chordFromSpec, chordInversions, chroma, diatonicChords, getScale, isBlack, midiFor, pianoKeys, pretty, roman, ROOTS, whiteIndex } from '../lib/music-theory';
 import { progressions } from '../data/progressions';
 import { readUrl } from '../lib/storage';
 import { generatedChords, generateProgression, parseProgressionId, progressionId } from '../lib/music-theory/progression';
 
+it('voices triad inversions from bass to treble without doubling notes', () => {
+  const [chord] = diatonicChords(getScale('C', 'major'), 'triad');
+  expect(chordInversions(chord)).toEqual([
+    { notes: ['C', 'E', 'G'], midi: [60, 64, 67] },
+    { notes: ['E', 'G', 'C'], midi: [64, 67, 72] },
+    { notes: ['G', 'C', 'E'], midi: [67, 72, 76] },
+  ]);
+});
+
+it('preserves seventh chord spelling and places the seventh in the bass in third inversion', () => {
+  const [chord] = diatonicChords(getScale('F#', 'major'), 'seventh');
+  expect(chordInversions(chord)[3]).toEqual({
+    notes: ['E#', 'F#', 'A#', 'C#'],
+    midi: [77, 78, 82, 85],
+  });
+});
 describe('scale and diatonic harmony', () => {
   for (const root of ROOTS) for (const id of ['major','minor'] as const) {
     it(`${root} ${id} has seven spelled notes and seven stacked-third chords`, () => {

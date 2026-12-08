@@ -3,11 +3,12 @@ import { chroma, isBlack, pianoKeys, pretty, whiteIndex } from '../lib/music-the
 export function MiniPiano({ notes, root, onPlayNote }: { notes: string[]; root: string; onPlayNote?: (note: string, octave: number) => void }) {
   const tones = new Map(notes.map(note => [chroma(note), note]));
   const rootChroma = chroma(root);
-  const start = 60 + (onPlayNote ? rootChroma : 0);
+  const start = 60 + rootChroma;
   const end = start + (onPlayNote ? 12 : 11);
   const blackKeyWidth = 0.66;
-  const edgeSpace = isBlack(start) ? blackKeyWidth / 2 : 0;
-  const width = whiteIndex(end + 1, start) + 2 * edgeSpace;
+  const leftEdge = isBlack(start) ? blackKeyWidth / 2 : 0;
+  const rightEdge = isBlack(end) ? blackKeyWidth / 2 : 0;
+  const width = whiteIndex(end + 1, start) + leftEdge + rightEdge;
   return (
     <span className="mini-piano" role={onPlayNote ? 'group' : undefined} aria-label={onPlayNote ? 'Scale keyboard' : undefined} aria-hidden={!onPlayNote || undefined}>
       {pianoKeys(start, end).map(midi => {
@@ -19,7 +20,7 @@ export function MiniPiano({ notes, root, onPlayNote }: { notes: string[]; root: 
           'data-pc': pitchClass,
           className: `mini-key ${black ? 'mini-black' : 'mini-white'}${note ? ' tone' : ''}${pitchClass === rootChroma ? ' root' : ''}`,
           style: {
-            left: `${(edgeSpace + whiteIndex(midi, start)) / width * 100}%`,
+            left: `${(leftEdge + whiteIndex(midi, start)) / width * 100}%`,
             width: `${(black ? blackKeyWidth : 1) / width * 100}%`,
           },
         };

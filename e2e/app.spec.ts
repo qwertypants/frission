@@ -16,13 +16,16 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   const sevenths = page.getByRole('tabpanel', { name: 'Sevenths' }).locator('.focus-chord');
   await expect(sevenths).toHaveCount(7);
   await expect(sevenths.locator('.focus-chord-top strong')).toHaveText(['D♭maj7', 'E♭m7', 'Fm7', 'G♭maj7', 'A♭7', 'B♭m7', 'Cm7♭5']);
-  await expect(sevenths.first().locator('.mini-note')).toHaveText(['C', 'D♭', 'F', 'A♭']);
+  await expect(sevenths.first().locator('.mini-note')).toHaveText(['D♭', 'F', 'A♭', 'C']);
+  await expect(sevenths.locator('.mini-key:first-child.root .mini-note')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C']);
   await expect(page.getByRole('group', { name: 'Chord notes' }).getByRole('button')).toHaveCount(4);
   await sevenths.nth(1).click();
   await expect(page.getByRole('region', { name: 'Chord anatomy' })).toContainText('E♭m7');
   await page.getByRole('group', { name: 'Chord notes' }).getByRole('button', { name: 'Play G♭' }).click();
-  await page.getByRole('tab', { name: 'Compare' }).click();
-  await expect(page.getByRole('tabpanel', { name: 'Compare' }).locator('.mini-piano')).toHaveCount(14);
+  await page.getByRole('tab', { name: 'Inversions' }).click();
+  const inversions = page.getByRole('tabpanel', { name: 'Inversions' });
+  await expect(inversions.getByRole('combobox', { name: 'Chord' })).toHaveValue('seventh:2');
+  await expect(inversions.getByRole('button', { name: /Third inversion/ })).toContainText('Bass D♭');
   await page.getByRole('tab', { name: 'Scale' }).click();
   await expect(page.locator('.scale-reference-grid strong')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C']);
   await expect(page.locator('.scale-reference p')).toContainText('W · W · H · W · W · W · H');
@@ -35,6 +38,8 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   await page.getByLabel('Key and scale').selectOption('G:major');
   await expect(scalePiano.locator('.mini-note')).toHaveText(['G', 'A', 'B', 'C', 'D', 'E', 'F♯', 'G']);
   await expect(scalePiano.locator('.mini-white.root')).toHaveText(['G', 'G']);
+  await page.getByRole('tab', { name: 'Sevenths' }).click();
+  await expect(sevenths.first().locator('.mini-note')).toHaveText(['G', 'B', 'D', 'F♯']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -83,6 +88,38 @@ test('scale tones can be played from the keyboard and note labels', async ({ pag
   previousStarts = await audioStarts();
   await upperRoot.press('Enter');
   await expect.poll(audioStarts).toBeGreaterThan(previousStarts);
+});
+
+test('shows triad and seventh inversions and plays the chosen voicing', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      start.call(this, when);
+      const root = document.documentElement;
+      root.dataset.oscillatorStarts = String(Number(root.dataset.oscillatorStarts ?? 0) + 1);
+    };
+  });
+  await page.goto('/?key=C&scale=major');
+  await page.getByRole('tab', { name: 'Inversions' }).click();
+  const panel = page.getByRole('tabpanel', { name: 'Inversions' });
+  await expect(panel.getByRole('button')).toHaveCount(3);
+  await expect(panel.getByRole('button', { name: /Root position/ })).toContainText('C · E · G');
+  await expect(panel.getByRole('button', { name: /First inversion/ })).toContainText('E · G · C');
+  await expect(panel.getByRole('button', { name: /Second inversion/ })).toContainText('G · C · E');
+
+  const picker = panel.getByRole('combobox', { name: 'Chord' });
+  await picker.selectOption('seventh:5');
+  const third = panel.getByRole('button', { name: /Third inversion/ });
+  await expect(third).toContainText('G7/F');
+  await expect(third).toContainText('F · G · B · D');
+  await expect(third).toContainText('Bass F');
+  await expect(page.locator('html')).not.toHaveAttribute('data-oscillator-starts');
+  if (testInfo.project.use.hasTouch) await third.tap();
+  else await third.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-oscillator-starts', '4');
+  await picker.selectOption('triad:2');
+  await expect(panel.getByRole('button')).toHaveCount(3);
+  await expect(panel.getByRole('button', { name: /First inversion/ })).toContainText('Dm/F');
 });
 
 test('arrow keys move between Explore tabs', async ({ page }) => {
@@ -136,8 +173,8 @@ test('keeps all labeled chord keyboards and controls in the opening viewport', a
     const chords = page.getByRole('group', { name: 'Progression chords' }).getByRole('button');
     await expect(chords.locator('strong')).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
     await expect(chords.nth(0).locator('.mini-note')).toHaveText(['D♭', 'F♭', 'A♭']);
-    await expect(chords.nth(1).locator('.mini-note')).toHaveText(['D♭', 'G♭', 'B𝄫']);
-    await expect(chords.nth(2).locator('.mini-note')).toHaveText(['E♭', 'G♭', 'C♭']);
+    await expect(chords.nth(1).locator('.mini-note')).toHaveText(['G♭', 'B𝄫', 'D♭']);
+    await expect(chords.nth(2).locator('.mini-note')).toHaveText(['C♭', 'E♭', 'G♭']);
     await expect(chords.nth(3).locator('.mini-note')).toHaveText(['D♭', 'F♭', 'A♭']);
     await expect(chords.first()).toHaveAccessibleName('Play D♭m, i. Notes D♭, F♭, A♭');
     await expect(chords.first().locator('.mini-black.root .mini-note')).toHaveText('D♭');
@@ -180,7 +217,7 @@ test('opens legacy preset links and generates in the selected scale on demand', 
   await expect(symbols).toHaveText(['C', 'G/B', 'Am', 'Am/G', 'F', 'Fm', 'C']);
   const slashChord = page.getByRole('button', { name: /^Play Am\/G/ });
   await expect(slashChord).toHaveAccessibleName(/Notes A, C, E\. Bass G$/);
-  await expect(slashChord.locator('.mini-note')).toHaveText(['C', 'E', 'G', 'A']);
+  await expect(slashChord.locator('.mini-note')).toHaveText(['A', 'C', 'E', 'G']);
   await expect(page.getByText('This shared progression plays in C major.')).toBeVisible();
   await page.getByRole('button', { name: 'Generate' }).click();
   await expect(symbols).toHaveCount(4);
@@ -200,15 +237,20 @@ test('loads shared key and scale and retains selected chord type', async ({ page
 test('fits chord tabs above the fold on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 667 });
   await page.goto('/?key=Db&scale=major');
-  for (const name of ['Triads', 'Sevenths', 'Compare']) {
+  for (const name of ['Triads', 'Sevenths']) {
     await page.getByRole('tab', { name }).click();
     const panel = page.getByRole('tabpanel', { name });
-    const grid = panel.locator(name === 'Compare' ? '.harmony-grid' : '.focus-chord-grid');
+    const grid = panel.locator('.focus-chord-grid');
     const keyboard = grid.locator('.mini-piano').first();
-    expect((await keyboard.boundingBox())?.height).toBeGreaterThanOrEqual(name === 'Compare' ? 34 : 58);
+    expect((await keyboard.boundingBox())?.height).toBeGreaterThanOrEqual(58);
     expect(await grid.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThan(667);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
+  await page.getByRole('tab', { name: 'Inversions' }).click();
+  const inversions = page.getByRole('tabpanel', { name: 'Inversions' });
+  await expect(inversions.getByRole('button')).toHaveCount(4);
+  expect(await inversions.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThan(667);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 function contrastRatio(first: string, second: string): number {
@@ -292,7 +334,7 @@ test('Explore tabs and Fission have no automated WCAG A or AA findings in either
   await page.goto('/?key=Db&scale=major');
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
-    for (const tab of ['Triads', 'Sevenths', 'Compare', 'Scale']) {
+    for (const tab of ['Triads', 'Sevenths', 'Inversions', 'Scale']) {
       await page.getByRole('tab', { name: tab }).click();
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect(result.violations, `${theme} ${tab}`).toEqual([]);

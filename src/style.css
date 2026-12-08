@@ -48,7 +48,6 @@
 @media(max-width:700px){.harmony-section{margin-top:15px}.harmony-heading{margin-bottom:5px}.harmony-heading .section-label{margin:0}.harmony-heading p{font-size:10px}}
 @media(max-width:380px){.harmony-heading p{font-size:9px}.harmony-heading i{width:6px;height:6px;margin-left:3px}}
 
-.mini-keyboard-caption{font-size:10px;color:#8f9da3;margin:8px 0 0}[data-theme=light] .mini-keyboard-caption{color:#526052}.mini-keyboard-caption+.scale-details{margin-top:7px}
 /* Explore tabs keep chord shapes large without losing the full comparison view. */
 .explore-tabs{display:flex;gap:4px;border-bottom:1px solid #3a4249;margin:11px 0 14px;padding-bottom:6px}.explore-tabs button{border:0;border-radius:20px;background:transparent;color:#aeb6bd;font-size:13px;padding:8px 14px;white-space:nowrap}.explore-tabs button:hover{color:#f0f2ef}.explore-tabs button[aria-selected=true]{background:#d7f29a;color:#1c2a1c;font-weight:700}.scale-reference-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.scale-reference-grid>button{color:inherit;align-items:flex-start;background:#252b33;border:1px solid #3d464e;border-radius:8px;height:90px;padding:10px;display:flex;flex-direction:column;justify-content:space-between}.scale-reference-grid small{font-size:12px;color:#aeb7bc}.scale-reference-grid strong{font-size:24px}.scale-reference-grid span{font-size:11px;color:#aac58e}.scale-reference p{color:#aeb7bc;font-size:12px;margin:14px 0 0}.scale-reference p strong{color:#e6ece8;margin:0 12px}.scale-reference p span{color:#8f9ba2}[data-theme=light] .explore-tabs{border-color:#bdc8bc}[data-theme=light] .explore-tabs button{color:#546356}[data-theme=light] .explore-tabs button[aria-selected=true]{color:#223021}[data-theme=light] .scale-reference-grid>button{background:#e4eae2;color:#233026;border-color:#bfcbc0}[data-theme=light] .scale-reference-grid small,[data-theme=light] .scale-reference p{color:#516151}[data-theme=light] .scale-reference p strong{color:#233026}
 @media(max-width:700px){.explore-tabs{margin:9px 0 11px;gap:2px}.explore-tabs button{font-size:12px;padding:7px 12px}.scale-reference-grid{gap:4px}.scale-reference-grid>button{height:70px;padding:5px}.scale-reference-grid strong{font-size:clamp(14px,4vw,20px)}}
@@ -123,6 +122,17 @@
   color: var(--mini-black);
 }
 
+.mini-black:first-child .mini-note {
+  left: 1px;
+  transform: none;
+}
+
+.mini-black:last-child .mini-note {
+  right: 1px;
+  left: auto;
+  transform: none;
+}
+
 .scale-reference .mini-piano {
   --keyboard-height: 96px;
   --keyboard-label-size: clamp(14px, 3vw, 18px);
@@ -152,11 +162,10 @@
 }
 .harmony-heading .shape-root { border: 1px solid var(--mini-tone); }
 
-.focus-chord-grid, .harmony-grid { display: grid; gap: 7px; }
+.focus-chord-grid { display: grid; gap: 7px; }
 .focus-chord-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.harmony-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
-.focus-chord, .harmony-choice {
+.focus-chord {
   display: grid;
   gap: 6px;
   width: 100%;
@@ -169,8 +178,8 @@
   text-align: left;
 }
 
-.focus-chord:hover, .harmony-choice:hover { border-color: #a8cb7c; }
-.focus-chord.selected, .harmony-choice.selected {
+.focus-chord:hover { border-color: #a8cb7c; }
+.focus-chord.selected {
   border-color: #d7f29a;
   background: #30412d;
 }
@@ -186,96 +195,73 @@
 .focus-chord-top strong { font-size: 21px; letter-spacing: -.04em; }
 .focus-chord-top span { font-size: 12px; color: #aeb8b6; }
 
-.degree-card {
-  min-width: 0;
-  padding: 6px;
-  border-radius: 8px;
-  background: #252b33;
-}
-
-.degree-card-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px;
-  padding: 1px 2px 6px;
-  color: #b9c1c8;
-  font-size: 11px;
-}
-.degree-card-heading strong { color: #eef1ed; font-size: 14px; }
-.harmony-choice {
-  --keyboard-height: 46px;
-  --keyboard-label-size: 10px;
-  gap: 4px;
-  padding: 4px;
-  background: #1a1e23;
-}
-.harmony-choice + .harmony-choice { margin-top: 5px; }
-.harmony-choice .focus-chord-top strong { font-size: 14px; }
-.harmony-choice .focus-chord-top span { font-size: 10px; }
-.harmony-choice .mini-note { bottom: 2px; padding-inline: 1px; }
-.harmony-column-heads { display: none; }
-
-[data-theme=light] .degree-card { background: #e4eae2; }
-[data-theme=light] .degree-card-heading,
-[data-theme=light] .degree-card-heading strong { color: #344635; }
-[data-theme=light] .focus-chord, [data-theme=light] .harmony-choice {
+[data-theme=light] .focus-chord {
   color: #233026;
   border-color: #bfcbc0;
   background: #e4eae2;
 }
-[data-theme=light] .harmony-choice { background: #fff; }
-[data-theme=light] .focus-chord:hover, [data-theme=light] .harmony-choice:hover {
+[data-theme=light] .focus-chord:hover {
   border-color: #597d43;
 }
-[data-theme=light] .focus-chord.selected, [data-theme=light] .harmony-choice.selected {
+[data-theme=light] .focus-chord.selected {
   border-color: #285f32;
   background: #dcebd1;
 }
 [data-theme=light] .focus-chord-top span { color: #516151; }
 [data-theme=light] .scale-reference p span { color: #526052; }
 
-@media (701px <= width <= 880px) {
-  .harmony-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.inversion-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
 }
+.inversion-picker select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid #747e85;
+  border-radius: 6px;
+  background: #252b33;
+  color: #eff2ee;
+}
+.inversions p {
+  margin: 10px 0;
+  color: #aeb8b6;
+  font-size: 13px;
+}
+.inversion-card.focus-chord {
+  min-height: 110px;
+  padding: 10px;
+  border-color: #747e85;
+  font-size: 13px;
+}
+.inversion-card strong { font-size: 21px; }
+.inversion-position {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.inversion-card.focus-chord:hover { border-color: #a8cb7c; }
+.inversion-card:active { background: #30412d; }
+[data-theme=light] .inversion-picker select {
+  background: #fff;
+  color: #233026;
+}
+[data-theme=light] .inversions p { color: #516151; }
+[data-theme=light] .inversion-card.focus-chord { border-color: #68796a; }
+[data-theme=light] .inversion-card.focus-chord:hover { border-color: #285f32; }
+[data-theme=light] .inversion-card:active { background: #c4dcb6; }
+[data-theme=light] .inversions :focus-visible { outline-color: #285f32; }
 
 @media (max-width: 700px) {
   .focus-chord-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .focus-chord { --keyboard-height: 58px; padding: 6px; gap: 5px; }
   .focus-chord-top strong { font-size: 17px; }
-
-  .harmony-grid { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .degree-card, .harmony-column-heads {
-    display: grid;
-    grid-template-columns: 36px repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-  .degree-card { align-items: center; padding: 3px; }
-  .degree-card-heading {
-    flex-direction: column;
-    align-items: center;
-    padding: 0;
-    line-height: 1;
-  }
-  .harmony-column-heads {
-    padding: 0 3px 4px;
-    color: #a8adb3;
-    font-size: 9px;
-    text-transform: uppercase;
-  }
-  .harmony-column-heads span:first-child { text-align: center; }
-  [data-theme=light] .harmony-column-heads { color: #526052; }
-  .harmony-choice { --keyboard-height: 37px; gap: 3px; padding: 3px; }
-  .harmony-choice + .harmony-choice { margin-top: 0; }
-  .harmony-choice .focus-chord-top strong { font-size: 13px; }
 }
 
 @media (max-width: 380px) {
-  .degree-card { padding: 1px 3px; }
-  .harmony-choice { --keyboard-height: 34px; gap: 2px; padding: 1px 3px; }
-  .harmony-choice .focus-chord-top { line-height: 1; }
-  .harmony-choice .focus-chord-top strong { font-size: 12px; }
-  .harmony-choice .focus-chord-top span { font-size: 9px; }
   .focus-chord { --keyboard-label-size: 11px; }
 }
 
@@ -363,8 +349,12 @@
 }
 
 @media (max-width: 700px) {
-  .sequence-chord .mini-white:last-child .mini-note {
-    right: 0;
+  :is(.focus-chord, .sequence-chord) .mini-key:first-child .mini-note {
+    left: 1px;
+    transform: none;
+  }
+  :is(.focus-chord, .sequence-chord) .mini-key:last-child .mini-note {
+    right: 1px;
     left: auto;
     transform: none;
   }

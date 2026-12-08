@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MiniPiano } from './components/MiniPiano';
+import { Inversions } from './components/Inversions';
 import { ChevronDown, Moon, Pause, Play, RefreshCw, Sun } from 'lucide-react';
 import { progressions, type ProgressionTemplate } from './data/progressions';
 import { dispose, onPlaybackChange, playChord, playNote, playProgression, stop } from './lib/audio/engine';
@@ -18,8 +19,8 @@ function initialProgression(): Progression {
   return { kind: 'generated', degrees: parseProgressionId(initialUrl.progression) ?? generateProgression(Math.random()) };
 }
 
-type ExploreTab = 'triads' | 'sevenths' | 'compare' | 'scale';
-const exploreTabs: { id: ExploreTab; label: string }[] = [{ id: 'triads', label: 'Triads' }, { id: 'sevenths', label: 'Sevenths' }, { id: 'compare', label: 'Compare' }, { id: 'scale', label: 'Scale' }];
+type ExploreTab = 'triads' | 'sevenths' | 'inversions' | 'scale';
+const exploreTabs: { id: ExploreTab; label: string }[] = [{ id: 'triads', label: 'Triads' }, { id: 'sevenths', label: 'Sevenths' }, { id: 'inversions', label: 'Inversions' }, { id: 'scale', label: 'Scale' }];
 
 function App() {
   const [prefs, setPrefs] = useState<Preferences>(initialPreferences);
@@ -109,14 +110,18 @@ function App() {
       <div className="key-picker"><label className="sr-only" htmlFor="key-scale">Key and scale</label><select id="key-scale" aria-label="Key and scale" value={`${prefs.key}:${prefs.scale}`} onChange={event => changeKeyAndScale(event.target.value)}>{(['major', 'minor'] as const).map(id => <optgroup key={id} label={id === 'major' ? 'Major scales' : 'Natural minor scales'}>{ROOTS.map(root => <option key={`${root}:${id}`} value={`${root}:${id}`}>{pretty(root)} {id === 'major' ? 'major' : 'natural minor'}</option>)}</optgroup>)}</select><ChevronDown size={18} aria-hidden="true"/></div>
       {view === 'explore' ? <>
         <section className="harmony-section" aria-label="Chords in the selected scale">
-          <div className="harmony-heading"><h2 className="section-label">01 / Harmony in {pretty(prefs.key)} {prefs.scale === 'major' ? 'major' : 'natural minor'}</h2>{exploreTab !== 'scale' && <p><i className="shape-root"/> Root <i className="shape-tone"/> Tone</p>}</div>
+          <div className="harmony-heading"><h2 className="section-label">01 / Harmony in {pretty(prefs.key)} {prefs.scale === 'major' ? 'major' : 'natural minor'}</h2>{(exploreTab === 'triads' || exploreTab === 'sevenths') && <p><i className="shape-root"/> Root <i className="shape-tone"/> Tone</p>}</div>
           <div className="explore-tabs" role="tablist" aria-label="Explore views">{exploreTabs.map((tab, index) => <button key={tab.id} id={`explore-tab-${tab.id}`} role="tab" aria-selected={exploreTab === tab.id} aria-controls={`explore-panel-${tab.id}`} tabIndex={exploreTab === tab.id ? 0 : -1} onClick={() => chooseExploreTab(tab.id)} onKeyDown={event => onExploreTabKeyDown(event, index)}>{tab.label}</button>)}</div>
           <div id="explore-panel-triads" role="tabpanel" aria-labelledby="explore-tab-triads" hidden={exploreTab !== 'triads'}>{exploreTab === 'triads' && chordTiles(triads, 'triad')}</div>
           <div id="explore-panel-sevenths" role="tabpanel" aria-labelledby="explore-tab-sevenths" hidden={exploreTab !== 'sevenths'}>{exploreTab === 'sevenths' && chordTiles(sevenths, 'seventh')}</div>
-          <div id="explore-panel-compare" role="tabpanel" aria-labelledby="explore-tab-compare" hidden={exploreTab !== 'compare'}>{exploreTab === 'compare' && <><div className="harmony-column-heads" aria-hidden="true"><span>Degree</span><span>Triad</span><span>Seventh</span></div><div className="harmony-grid">{triads.map((triad, index) => {
-            const seventh = sevenths[index];
-            return <div className="degree-card" key={triad.degree}><div className="degree-card-heading"><span>{scale.formula[index]}</span><strong>{pretty(scale.notes[index])}</strong></div>{([triad, seventh] as const).map((chord, kind) => <button key={kind} className={`harmony-choice ${selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh') ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === (kind === 0 ? 'triad' : 'seventh')} aria-label={`${kind === 0 ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, kind === 0 ? 'triad' : 'seventh')}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano notes={chord.notes} root={chord.root}/></button>)}</div>;
-          })}</div><p className="mini-keyboard-caption">Triads and sevenths together. Each keyboard maps C–B.</p></>}</div>
+          <div id="explore-panel-inversions" role="tabpanel" aria-labelledby="explore-tab-inversions" hidden={exploreTab !== 'inversions'}>
+            {exploreTab === 'inversions' && <Inversions triads={triads} sevenths={sevenths} chord={selected}
+              chordType={prefs.chordType} arpeggiate={prefs.arpeggiate} onSelect={(chord, type) => {
+                stop();
+                setSelectedDegree(chord.degree);
+                update({ chordType: type });
+              }}/>}
+          </div>
           <div id="explore-panel-scale" role="tabpanel" aria-labelledby="explore-tab-scale" hidden={exploreTab !== 'scale'}>
             {exploreTab === 'scale' && <div className="scale-reference">
               <MiniPiano notes={scale.notes} root={scale.root} onPlayNote={playScaleNote}/>

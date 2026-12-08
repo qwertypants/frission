@@ -94,6 +94,17 @@ export function explainQuality(chord: Chord): string {
   return core;
 }
 export function midiFor(note: string, octave = 4): number { return 12 * (octave + 1) + chroma(note); }
+export function chordInversions(chord: Chord) {
+  const rootMidi = midiFor(chord.root);
+  return chord.offsets.map(bassOffset => {
+    const bassMidi = rootMidi + bassOffset;
+    const tones = chord.notes.map((note, index) => ({
+      note,
+      midi: bassMidi + mod(chord.offsets[index] - bassOffset),
+    })).sort((first, second) => first.midi - second.midi);
+    return { notes: tones.map(tone => tone.note), midi: tones.map(tone => tone.midi) };
+  });
+}
 export function pianoKeys(start = 48, end = 72) { return Array.from({ length: end - start + 1 }, (_, i) => start + i); }
 export function isBlack(midi: number) { return [1,3,6,8,10].includes(mod(midi)); }
 export function whiteIndex(midi: number, start = 48) { return pianoKeys(start, midi - 1).filter(n => !isBlack(n)).length; }

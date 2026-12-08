@@ -26,8 +26,11 @@ function voiced(chord: Chord, previous?: number[]): number[] {
 }
 function withBass(chord: Chord, notes: number[]) { if (!chord.bass) return notes; let bass = midiFor(chord.bass, 3); while (bass >= Math.min(...notes)) bass -= 12; return [bass, ...notes]; }
 function score(next: number[], previous: number[]) { return next.reduce((sum, n) => sum + Math.min(...previous.map(p => Math.abs(n-p))), 0); }
-export async function playChord(chord: Chord, arpeggiate = false) {
-  stop(); const run = generation; await ready(); if (run !== generation) return; const notes = voiced(chord);
+export function playChord(chord: Chord, arpeggiate = false) {
+  return playVoicing(voiced(chord), arpeggiate);
+}
+export async function playVoicing(notes: number[], arpeggiate = false) {
+  stop(); const run = generation; await ready(); if (run !== generation) return;
   if (arpeggiate) notes.forEach((n,i) => { timers.push(window.setTimeout(() => synth?.triggerAttackRelease(hz(n), '4n'), i * 110)); });
   else synth?.triggerAttackRelease(notes.map(hz), '2n');
 }
