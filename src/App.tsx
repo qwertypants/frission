@@ -137,17 +137,25 @@ function App() {
         <div className="progression-detail">
           <h2 className="fission-title">{preset?.name ?? 'Chord progression'}</h2>
           <div className={`sequence${preset ? ' preset-sequence' : ''}`} role="group" aria-label="Progression chords">
-            {progressionChords.map((chord, index) => <button
-              key={index}
-              type="button"
-              className="sequence-chord"
-              aria-current={step === index ? 'step' : undefined}
-              aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}${preset && !chord.diatonic ? ', outside the key' : ''}`}
-              onClick={() => { setStep(-1); void playChord(chord, prefs.volume, prefs.arpeggiate); }}
-            >
-              <strong>{pretty(chord.symbol)}</strong>
-              <small>{chord.roman}</small>
-            </button>)}
+            {progressionChords.map((chord, index) => {
+              const notes = chord.bass ? [chord.bass, ...chord.notes] : chord.notes;
+              const bassLabel = chord.bass ? `. Bass ${pretty(chord.bass)}` : '';
+              const keyLabel = preset && !chord.diatonic ? ', outside the key' : '';
+              return <button
+                key={index}
+                type="button"
+                className="sequence-chord"
+                aria-current={step === index ? 'step' : undefined}
+                aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}${keyLabel}. Notes ${chord.notes.map(pretty).join(', ')}${bassLabel}`}
+                onClick={() => { setStep(-1); void playChord(chord, prefs.volume, prefs.arpeggiate); }}
+              >
+                <span className="sequence-chord-heading">
+                  <strong>{pretty(chord.symbol)}</strong>
+                  <small>{chord.roman}</small>
+                </span>
+                <MiniPiano notes={notes} root={chord.root}/>
+              </button>;
+            })}
           </div>
           <p className="sr-only" role="status">{progressionChords.map(chord => pretty(chord.symbol)).join(', ')}</p>
           <div className="playback-bar">

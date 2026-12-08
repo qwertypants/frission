@@ -79,15 +79,27 @@ test('generates inline progressions and stops playback when the sequence changes
   expect(errors).toEqual([]);
 });
 
-test('keeps the generated row and controls in the opening viewport', async ({ page }) => {
-  const desktop = page.viewportSize()!;
-  for (const dimensions of [desktop, { width: 320, height: 568 }]) {
+test('keeps all labeled chord keyboards and controls in the opening viewport', async ({ page }) => {
+  for (const dimensions of [{ width: 1280, height: 800 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(dimensions);
-    await page.goto('/?key=Db&scale=major&progression=gen-1471');
+    await page.goto('/?key=Db&scale=minor&progression=gen-1471');
     const chords = page.getByRole('group', { name: 'Progression chords' }).getByRole('button');
-    await expect(chords.locator('strong')).toHaveText(['D♭', 'G♭', 'Cdim', 'D♭']);
+    await expect(chords.locator('strong')).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
+    await expect(chords.nth(0).locator('.mini-note')).toHaveText(['D♭', 'F♭', 'A♭']);
+    await expect(chords.nth(1).locator('.mini-note')).toHaveText(['D♭', 'G♭', 'B𝄫']);
+    await expect(chords.nth(2).locator('.mini-note')).toHaveText(['E♭', 'G♭', 'C♭']);
+    await expect(chords.nth(3).locator('.mini-note')).toHaveText(['D♭', 'F♭', 'A♭']);
+    await expect(chords.first()).toHaveAccessibleName('Play D♭m, i. Notes D♭, F♭, A♭');
+    await expect(chords.first().locator('.mini-black.root .mini-note')).toHaveText('D♭');
     const boxes = await chords.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-    expect(boxes.every(box => box.y === boxes[0].y && box.height >= 44 && box.bottom < dimensions.height)).toBe(true);
+    expect(new Set(boxes.map(box => box.y)).size).toBe(dimensions.width === 320 ? 2 : 1);
+    expect(boxes.every(box => box.height >= 44 && box.bottom < dimensions.height)).toBe(true);
+    expect(await chords.locator('.mini-note').evaluateAll(notes => notes.every(note => {
+      const label = note.getBoundingClientRect();
+      const keyboard = note.closest('.mini-piano')!.getBoundingClientRect();
+      return label.left >= keyboard.left + 1 && label.right <= keyboard.right - 1 &&
+        label.top >= keyboard.top && label.bottom <= keyboard.bottom;
+    }))).toBe(true);
     await expect(page.getByRole('button', { name: 'Play progression' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Generate' })).toBeInViewport({ ratio: 1 });
     expect(await chords.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true);
@@ -99,8 +111,10 @@ test('restores, transposes, and reharmonizes a generated link', async ({ page })
   await page.goto('/?key=F%23&scale=major&progression=gen-1471');
   const symbols = page.getByRole('group', { name: 'Progression chords' }).locator('strong');
   await expect(symbols).toHaveText(['F♯', 'B', 'E♯dim', 'F♯']);
+  await expect(page.getByRole('button', { name: /^Play E♯dim/ }).locator('.mini-white.root .mini-note')).toHaveText('E♯');
   await page.getByLabel('Key and scale').selectOption('Db:minor');
   await expect(symbols).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
+  await expect(page.getByRole('button', { name: /^Play C♭,/ }).locator('.mini-white.root .mini-note')).toHaveText('C♭');
   await expect(page).toHaveURL(/key=Db&scale=minor&progression=gen-1471/);
   await page.reload();
   await expect(symbols).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
@@ -114,6 +128,9 @@ test('opens legacy preset links and generates in the selected scale on demand', 
   const symbols = page.getByRole('group', { name: 'Progression chords' }).locator('strong');
   await expect(page.getByRole('heading', { name: 'Falling' })).toBeVisible();
   await expect(symbols).toHaveText(['C', 'G/B', 'Am', 'Am/G', 'F', 'Fm', 'C']);
+  const slashChord = page.getByRole('button', { name: /^Play Am\/G/ });
+  await expect(slashChord).toHaveAccessibleName(/Notes A, C, E\. Bass G$/);
+  await expect(slashChord.locator('.mini-note')).toHaveText(['C', 'E', 'G', 'A']);
   await expect(page.getByText('This shared progression plays in C major.')).toBeVisible();
   await page.getByRole('button', { name: 'Generate' }).click();
   await expect(symbols).toHaveCount(4);

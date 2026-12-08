@@ -300,12 +300,16 @@
 
 .sequence {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 56px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
 .preset-sequence {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+}
+
+@media (max-width: 560px) {
+  .sequence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .sequence-chord {
@@ -313,9 +317,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 60px;
-  padding: 6px 2px;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
   border: 2px solid transparent;
   border-radius: 7px;
   background: var(--progression-chord);
@@ -329,6 +333,31 @@
 
 .sequence-chord[aria-current=step] {
   box-shadow: inset 0 -3px var(--progression-accent);
+}
+
+.sequence-chord-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 7px;
+}
+
+.sequence-chord .mini-piano {
+  --keyboard-height: clamp(44px, 9vw, 60px);
+  --keyboard-label-size: clamp(11px, 2.5vw, 14px);
+}
+
+.sequence-chord .mini-note {
+  padding-inline: 1px;
+}
+
+@media (max-width: 700px) {
+  .sequence-chord .mini-white:last-child .mini-note {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
 }
 
 .sequence-chord strong {
