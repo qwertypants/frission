@@ -57,7 +57,7 @@
 
 [data-theme=light] footer{color:#263627;border-color:#bcc9bd}
 
-/* Chord cards share a fixed C–B keyboard so shapes line up across degrees. */
+/* A fixed C–B keyboard keeps pitches in the same position across views. */
 :root {
   --mini-white: #e9ebee;
   --mini-black: #202932;
@@ -124,6 +124,12 @@
   border-radius: 3px;
   background: var(--mini-root-label);
   color: var(--mini-black);
+}
+
+.scale-reference .mini-piano {
+  --keyboard-height: 96px;
+  --keyboard-label-size: clamp(14px, 3vw, 18px);
+  margin-bottom: 8px;
 }
 
 .harmony-heading p { display: flex; align-items: center; gap: 5px; }

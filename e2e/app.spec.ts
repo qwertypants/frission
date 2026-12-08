@@ -26,6 +26,12 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   await page.getByRole('tab', { name: 'Scale' }).click();
   await expect(page.locator('.scale-reference-grid strong')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C']);
   await expect(page.locator('.scale-reference p')).toContainText('W · W · H · W · W · W · H');
+  const scalePiano = page.getByRole('tabpanel', { name: 'Scale' }).locator('.mini-piano');
+  await expect(scalePiano.locator('.mini-note')).toHaveText(['C', 'D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭']);
+  await expect(scalePiano.locator('.mini-black.root')).toHaveText('D♭');
+  await page.getByLabel('Key and scale').selectOption('F#:major');
+  await expect(scalePiano.locator('.mini-note')).toHaveText(['C♯', 'D♯', 'E♯', 'F♯', 'G♯', 'A♯', 'B']);
+  await expect(scalePiano.locator('.mini-white[data-pc="5"]')).toHaveText('E♯');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
