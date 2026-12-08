@@ -2,7 +2,7 @@
 
 Learn the rules. Discover the feeling.
 
-A client-side harmony explorer for musicians. Explore major and natural minor scales through Triads and Sevenths tabs with larger C–B piano diagrams for each chord. Compare shows all 14 chords together, and Scale shows notes and step patterns. Hear any chord or its individual notes, and transpose eight curated progression ideas through all twelve roots. Fission descriptions are musical interpretations, not promises of an emotional response.
+A client-side harmony explorer for musicians. Explore major and natural minor scales through Triads and Sevenths tabs with larger C–B piano diagrams for each chord. Compare shows all 14 chords together, and Scale shows notes and step patterns. Hear any chord or its individual notes. Fission generates playable four-chord progressions in the selected key and scale.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. The Fission view uses major-key templates; when a minor scale is selected, it clearly shows that the progression playback uses the parallel major key.
+Open the URL printed by Vite. Audio starts after you press a piano key or playback control. Select a chord diagram to hear it; pressed keys show its shape on a fixed C–B keyboard. The root has a separate dot marker. Tap a note button below to hear one tone. In Fission, use Generate to build a new progression. The chord row sits directly below the key picker, and the Share button copies a link to the exact sequence. Older curated links still play their original major-key arrangements.
 
 ## Install and use offline
 

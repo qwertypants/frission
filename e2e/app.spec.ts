@@ -46,26 +46,79 @@ test('arrow keys move between Explore tabs', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Scale' })).toBeFocused();
 });
 
-test('plays progression controls without runtime errors', async ({ page }) => {
+test('generates inline progressions and stops playback when the sequence changes', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Fission' }).click();
-  const suggestions = page.getByLabel('Progression suggestions').getByRole('button');
-  await expect(suggestions).toHaveCount(4);
-  await expect(suggestions.first().locator('.progression-item-chords span')).toHaveText(['C', 'F', 'Fm', 'C']);
-  const rowBoxes = await suggestions.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
-  expect(rowBoxes.every((box, index) => index === 0 || box.y > rowBoxes[index - 1].y)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
-  await page.getByRole('button', { name: 'Suggest more progressions' }).click();
-  await expect(suggestions).toHaveCount(4);
-  await page.getByRole('button', { name: 'Falling' }).click();
-  await expect(page.locator('.sequence-chord')).toHaveCount(7);
-  await expect(page).toHaveURL(/progression=falling/);
-  await page.getByRole('button', { name: 'Play progression' }).click();
+  const chords = page.getByRole('group', { name: 'Progression chords' }).getByRole('button');
+  const play = page.getByRole('button', { name: 'Play progression' });
+  const generate = page.getByRole('button', { name: 'Generate' });
+  await expect(chords).toHaveCount(4);
+  await expect(chords.last().locator('strong')).toHaveText('C');
+  await expect(page).toHaveURL(/progression=gen-[1-7]{4}/);
+  const originalUrl = page.url();
+  const originalChords = await chords.allTextContents();
+
+  await play.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Stop progression' })).toBeVisible();
-  await page.getByRole('button', { name: 'Stop progression' }).click();
+  await expect(chords.first()).toHaveAttribute('aria-current', 'step');
+  await page.keyboard.press('Tab');
+  await expect(generate).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(play).toBeVisible();
+  await expect(page.locator('.sequence-chord[aria-current]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(originalUrl);
+  expect(await chords.allTextContents()).not.toEqual(originalChords);
+  await play.click();
+  await expect(page.getByRole('button', { name: 'Stop progression' })).toBeVisible();
+  await chords.first().click();
+  await expect(play).toBeVisible();
+  await expect(page.locator('.sequence-chord[aria-current]')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('keeps the generated row and controls in the opening viewport', async ({ page }) => {
+  const desktop = page.viewportSize()!;
+  for (const dimensions of [desktop, { width: 320, height: 568 }]) {
+    await page.setViewportSize(dimensions);
+    await page.goto('/?key=Db&scale=major&progression=gen-1471');
+    const chords = page.getByRole('group', { name: 'Progression chords' }).getByRole('button');
+    await expect(chords.locator('strong')).toHaveText(['D♭', 'G♭', 'Cdim', 'D♭']);
+    const boxes = await chords.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+    expect(boxes.every(box => box.y === boxes[0].y && box.height >= 44 && box.bottom < dimensions.height)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Play progression' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeInViewport({ ratio: 1 });
+    expect(await chords.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(dimensions.width);
+  }
+});
+
+test('restores, transposes, and reharmonizes a generated link', async ({ page }) => {
+  await page.goto('/?key=F%23&scale=major&progression=gen-1471');
+  const symbols = page.getByRole('group', { name: 'Progression chords' }).locator('strong');
+  await expect(symbols).toHaveText(['F♯', 'B', 'E♯dim', 'F♯']);
+  await page.getByLabel('Key and scale').selectOption('Db:minor');
+  await expect(symbols).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
+  await expect(page).toHaveURL(/key=Db&scale=minor&progression=gen-1471/);
+  await page.reload();
+  await expect(symbols).toHaveText(['D♭m', 'G♭m', 'C♭', 'D♭m']);
+  await page.goto('/?key=Db&scale=minor&progression=gen-0000');
+  await expect(symbols).toHaveCount(4);
+  await expect(page).toHaveURL(/progression=gen-[1-7]{4}/);
+});
+
+test('opens legacy preset links and generates in the selected scale on demand', async ({ page }) => {
+  await page.goto('/?key=C&scale=minor&progression=falling');
+  const symbols = page.getByRole('group', { name: 'Progression chords' }).locator('strong');
+  await expect(page.getByRole('heading', { name: 'Falling' })).toBeVisible();
+  await expect(symbols).toHaveText(['C', 'G/B', 'Am', 'Am/G', 'F', 'Fm', 'C']);
+  await expect(page.getByText('This shared progression plays in C major.')).toBeVisible();
+  await page.getByRole('button', { name: 'Generate' }).click();
+  await expect(symbols).toHaveCount(4);
+  await expect(symbols.last()).toHaveText('Cm');
+  await expect(page).toHaveURL(/progression=gen-[1-7]{4}/);
 });
 
 test('loads shared key and scale and retains selected chord type', async ({ page }) => {
@@ -139,6 +192,34 @@ test('pressed keys and labels meet targeted contrast in both themes', async ({ p
   }
 });
 
+test('Fission chord labels, playback indicator, and focus meet targeted contrast', async ({ page }) => {
+  await page.goto('/?key=Db&scale=major&progression=gen-1471');
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await page.getByRole('button', { name: 'Play progression' }).click();
+    const chord = page.locator('.sequence-chord[aria-current=step]');
+    await expect(chord).toBeVisible();
+    const colors = await chord.evaluate(element => {
+      const style = getComputedStyle(element);
+      return {
+        chord: style.backgroundColor,
+        panel: getComputedStyle(element.closest('.progression-detail')!).backgroundColor,
+        main: style.color,
+        roman: getComputedStyle(element.querySelector('small')!).color,
+        active: style.borderColor,
+      };
+    });
+    expect(contrastRatio(colors.main, colors.chord)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.roman, colors.chord)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.active, colors.chord)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.active, colors.panel)).toBeGreaterThanOrEqual(3);
+    await page.keyboard.press('Tab');
+    const generate = page.getByRole('button', { name: 'Generate' });
+    await expect(generate).toBeFocused();
+    expect(contrastRatio(await generate.evaluate(element => getComputedStyle(element).outlineColor), colors.panel)).toBeGreaterThanOrEqual(3);
+    await page.getByRole('button', { name: 'Stop progression' }).click();
+  }
+});
 
 test('Explore tabs and Fission have no automated WCAG A or AA findings in either theme', async ({ page }) => {
   await page.goto('/?key=Db&scale=major');

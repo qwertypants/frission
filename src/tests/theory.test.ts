@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chordFromSpec, chroma, diatonicChords, getScale, isBlack, midiFor, pianoKeys, pretty, roman, ROOTS, whiteIndex } from '../lib/music-theory';
 import { progressions } from '../data/progressions';
 import { readUrl } from '../lib/storage';
+import { generatedChords, generateProgression, parseProgressionId, progressionId } from '../lib/music-theory/progression';
 
 describe('scale and diatonic harmony', () => {
   for (const root of ROOTS) for (const id of ['major','minor'] as const) {
@@ -41,6 +42,43 @@ describe('scale and diatonic harmony', () => {
     expect(diatonicChords(getScale('C','major'),'seventh')[4].offsets).toEqual([0,4,7,10]);
   });
 });
+describe('generated progressions', () => {
+  it('generates distinct, in-scale sequences that resolve to the tonic in every key', () => {
+    for (const root of ROOTS) for (const id of ['major', 'minor'] as const) {
+      const scale = getScale(root, id);
+      let previous = generateProgression(0);
+      for (let index = 0; index < 16; index++) {
+        const degrees = generateProgression(index / 16, previous);
+        expect(degrees).not.toEqual(previous);
+        expect(parseProgressionId(progressionId(degrees))).toEqual(degrees);
+        const chords = generatedChords(scale, degrees);
+        expect(chords).toHaveLength(4);
+        expect(chords[3].root).toBe(root);
+        for (const [position, chord] of chords.entries()) {
+          expect(chord.root).not.toBe(chords[position - 1]?.root);
+          expect(chord.notes.every(note => scale.notes.includes(note))).toBe(true);
+        }
+        previous = degrees;
+      }
+    }
+  });
+
+  it('reharmonizes a shared sequence in the selected scale with its diatonic spelling', () => {
+    const degrees = [1, 4, 7, 1] as const;
+    const major = generatedChords(getScale('F#', 'major'), degrees);
+    expect(major.map(chord => chord.symbol)).toEqual(['F#', 'B', 'E#dim', 'F#']);
+    const minor = generatedChords(getScale('Db', 'minor'), degrees);
+    expect(minor.map(chord => chord.symbol)).toEqual(['Dbm', 'Gbm', 'Cb', 'Dbm']);
+    expect(minor.map(chord => chord.roman)).toEqual(['i', 'iv', '♭VII', 'i']);
+  });
+
+  it('rejects invalid generated links', () => {
+    for (const id of ['gen-147', 'gen-14711', 'gen-0471', 'gen-1441', 'gen-1411', 'gen-1472', 'gen-1471\n']) {
+      expect(parseProgressionId(id)).toBeUndefined();
+    }
+  });
+});
+
 describe('curated progressions', () => {
   it('transposes every template to all twelve supported roots', () => {
     for (const root of ROOTS) for (const template of progressions) {

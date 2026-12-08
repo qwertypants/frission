@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MiniPiano } from './components/MiniPiano';
-import { ChevronDown, ChevronRight, CircleHelp, Copy, Moon, Pause, Play, RefreshCw, RotateCcw, Sun, Volume2 } from 'lucide-react';
-import { progressions } from './data/progressions';
+import { ChevronDown, Copy, Moon, Pause, Play, RefreshCw, Sun, Volume2 } from 'lucide-react';
+import { progressions, type ProgressionTemplate } from './data/progressions';
 import { dispose, onPlaybackChange, playChord, playNote, playProgression, setVolume, stop } from './lib/audio/engine';
 import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordType, type Root, type ScaleId } from './lib/music-theory';
+import { generatedChords, generateProgression, parseProgressionId, progressionId, type ProgressionDegrees } from './lib/music-theory/progression';
 import { readPreferences, readUrl, savePreferences, writeUrl, type Preferences } from './lib/storage';
 
 const initialUrl = readUrl(location.search);
 const savedPreferences = readPreferences();
 const initialPreferences = { ...savedPreferences, key: initialUrl.key ?? savedPreferences.key, scale: initialUrl.scale ?? savedPreferences.scale };
-const initialProgression = progressions.find(item => item.id === initialUrl.progression)?.id ?? 'bittersweet';
-const suggestionsPerPage = 4;
+type Progression = { kind: 'generated'; degrees: ProgressionDegrees } | { kind: 'preset'; preset: ProgressionTemplate };
+
+function initialProgression(): Progression {
+  const preset = progressions.find(item => item.id === initialUrl.progression);
+  if (preset) return { kind: 'preset', preset };
+  return { kind: 'generated', degrees: parseProgressionId(initialUrl.progression) ?? generateProgression(Math.random()) };
+}
+
 type ExploreTab = 'triads' | 'sevenths' | 'compare' | 'scale';
 const exploreTabs: { id: ExploreTab; label: string }[] = [{ id: 'triads', label: 'Triads' }, { id: 'sevenths', label: 'Sevenths' }, { id: 'compare', label: 'Compare' }, { id: 'scale', label: 'Scale' }];
 
@@ -19,8 +26,7 @@ function App() {
   const [view, setView] = useState<'explore' | 'fission'>(initialUrl.progression ? 'fission' : 'explore');
   const [selectedDegree, setSelectedDegree] = useState(1);
   const [exploreTab, setExploreTab] = useState<ExploreTab>(initialPreferences.chordType === 'seventh' ? 'sevenths' : 'triads');
-  const [progressionId, setProgressionId] = useState(initialProgression);
-  const [suggestionPage, setSuggestionPage] = useState(() => Math.floor(progressions.findIndex(item => item.id === initialProgression) / suggestionsPerPage));
+  const [progression, setProgression] = useState(initialProgression);
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
   const [copied, setCopied] = useState(false);
@@ -28,26 +34,40 @@ function App() {
   const triads = useMemo(() => diatonicChords(scale, 'triad'), [scale]);
   const sevenths = useMemo(() => diatonicChords(scale, 'seventh'), [scale]);
   const selected = (prefs.chordType === 'triad' ? triads : sevenths)[selectedDegree - 1];
-  const progression = progressions.find(item => item.id === progressionId)!;
-  const majorScale = useMemo(() => getScale(prefs.key, 'major'), [prefs.key]);
-  const progressionChords = useMemo(() => progression.chords.map(spec => chordFromSpec(majorScale, spec)), [majorScale, progression]);
-  const suggestions = progressions.slice(suggestionPage * suggestionsPerPage, (suggestionPage + 1) * suggestionsPerPage);
-  const regenerateSuggestions = () => {
-    const nextPage = (suggestionPage + 1) % Math.ceil(progressions.length / suggestionsPerPage);
-    setSuggestionPage(nextPage);
-    setProgressionId(progressions[nextPage * suggestionsPerPage].id);
-  };
+  const preset = progression.kind === 'preset' ? progression.preset : undefined;
+  const activeProgressionId = progression.kind === 'preset' ? progression.preset.id : progressionId(progression.degrees);
+  const progressionChords = useMemo(() => {
+    if (progression.kind === 'generated') return generatedChords(scale, progression.degrees);
+    const major = getScale(scale.root, 'major');
+    return progression.preset.chords.map(spec => chordFromSpec(major, spec));
+  }, [scale, progression]);
   const update = (change: Partial<Preferences>) => setPrefs(current => ({ ...current, ...change }));
 
   useEffect(() => {
     savePreferences(prefs);
     document.documentElement.dataset.theme = prefs.theme;
     setVolume(prefs.volume);
-    writeUrl(prefs.key, prefs.scale, view === 'fission' ? progressionId : undefined);
-  }, [prefs, view, progressionId]);
+    writeUrl(prefs.key, prefs.scale, view === 'fission' ? activeProgressionId : undefined);
+  }, [prefs, view, activeProgressionId]);
   useEffect(() => onPlaybackChange(setPlaying), []);
   useEffect(() => () => dispose(), []);
-  useEffect(() => { stop(); setStep(-1); }, [prefs.key, prefs.scale, view, progressionId]);
+  useEffect(() => { stop(); setStep(-1); }, [prefs.key, prefs.scale, view, activeProgressionId]);
+
+  const generate = () => {
+    const sample = Math.random();
+    setProgression(current => ({
+      kind: 'generated',
+      degrees: generateProgression(sample, current.kind === 'generated' ? current.degrees : undefined),
+    }));
+  };
+  const toggleProgression = () => {
+    if (playing) {
+      stop();
+      setStep(-1);
+    } else {
+      void playProgression(progressionChords, prefs.tempo, prefs.volume, prefs.arpeggiate, setStep);
+    }
+  };
 
   const share = async () => {
     try {
@@ -114,10 +134,36 @@ function App() {
           <p className="compact-formula">Formula {selected.formula.join(' · ')} <span>Semitones {selected.offsets.join(' · ')}</span></p>
         </section>
       </> : <section className="fission-section" aria-label="Fission progressions">
-        <div className="section-heading fission-heading"><div><h2 className="section-label">01 / Fission progressions</h2><p>Curated harmonic ideas in {pretty(prefs.key)} major. Musical chills are personal.</p></div><button className="icon-button regenerate-button" type="button" aria-label="Suggest more progressions" title="Suggest more progressions" onClick={regenerateSuggestions}><RefreshCw size={18} aria-hidden="true"/></button></div>
-        {prefs.scale === 'minor' && <div className="compatibility"><CircleHelp size={18}/><p>These templates use a major-key framework. Playback uses the parallel {pretty(prefs.key)} major key.</p></div>}
-        <div className="progression-layout"><div className="progression-list" aria-label="Progression suggestions">{suggestions.map(item => <button key={item.id} className={`progression-item ${progressionId === item.id ? 'selected' : ''}`} onClick={() => setProgressionId(item.id)} aria-pressed={progressionId === item.id}><span className="progression-item-info"><strong>{item.name}</strong><small>{item.mood}</small></span><span className="progression-item-chords">{item.chords.map((spec, index) => <span key={index}>{pretty(chordFromSpec(majorScale, spec).symbol)}</span>)}</span><ChevronRight size={17} aria-hidden="true"/></button>)}</div>
-          <div className="progression-detail"><div className="progression-heading"><span className="section-label">02 / Selected progression</span><h3>{progression.name}</h3><p>{progression.mood}</p></div><div className="progression-formula"><span>Formula</span><strong>{progressionChords.map(chord => chord.roman).join(' – ')}</strong></div><div className="sequence" aria-label="Progression chords">{progressionChords.map((chord, index) => <button key={index} className={`sequence-chord ${step === index ? 'playing' : ''}`} onClick={() => void playChord(chord, prefs.volume, prefs.arpeggiate)} aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}`}><small>{chord.roman}</small><strong>{pretty(chord.symbol)}</strong><span>{chord.diatonic ? 'In key' : 'Borrowed / chromatic'}</span></button>)}</div><div className="technique"><span>{progression.technique}</span><p>{progression.explanation}</p></div><div className="playback-bar"><button className="primary-play" onClick={() => { if (playing) { stop(); setStep(-1); } else void playProgression(progressionChords, prefs.tempo, prefs.volume, prefs.arpeggiate, setStep); }}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}{playing ? 'Stop progression' : 'Play progression'}</button><button className="reset-button" onClick={() => { stop(); setStep(-1); }} aria-label="Stop playback"><RotateCcw size={17}/></button></div></div>
+        <div className="progression-detail">
+          <h2 className="fission-title">{preset?.name ?? 'Chord progression'}</h2>
+          <div className={`sequence${preset ? ' preset-sequence' : ''}`} role="group" aria-label="Progression chords">
+            {progressionChords.map((chord, index) => <button
+              key={index}
+              type="button"
+              className="sequence-chord"
+              aria-current={step === index ? 'step' : undefined}
+              aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}${preset && !chord.diatonic ? ', outside the key' : ''}`}
+              onClick={() => { setStep(-1); void playChord(chord, prefs.volume, prefs.arpeggiate); }}
+            >
+              <strong>{pretty(chord.symbol)}</strong>
+              <small>{chord.roman}</small>
+            </button>)}
+          </div>
+          <p className="sr-only" role="status">{progressionChords.map(chord => pretty(chord.symbol)).join(', ')}</p>
+          <div className="playback-bar">
+            <button type="button" className="primary-play" onClick={toggleProgression}>
+              {playing ? <Pause size={16} fill="currentColor" aria-hidden="true"/> : <Play size={16} fill="currentColor" aria-hidden="true"/>}
+              {playing ? 'Stop progression' : 'Play progression'}
+            </button>
+            <button type="button" className="icon-button generate-button" onClick={generate}>
+              <RefreshCw size={16} aria-hidden="true"/> Generate
+            </button>
+          </div>
+          {preset && <div className="technique">
+            {prefs.scale === 'minor' && <p>This shared progression plays in {pretty(prefs.key)} major.</p>}
+            <h3>{preset.technique}</h3>
+            <p>{preset.explanation}</p>
+          </div>}
         </div>
       </section>}
       <details className="playback-settings"><summary><Volume2 size={17}/> Playback settings <ChevronDown size={16}/></summary><div className="settings-fields"><label>Tempo <strong>{prefs.tempo} BPM</strong><input type="range" min="50" max="160" value={prefs.tempo} onChange={event => update({ tempo: Number(event.target.value) })}/></label><label>Volume <strong>{prefs.volume} dB</strong><input type="range" min="-30" max="0" value={prefs.volume} onChange={event => update({ volume: Number(event.target.value) })}/></label><label className="toggle-setting"><input type="checkbox" checked={prefs.arpeggiate} onChange={event => update({ arpeggiate: event.target.checked })}/> Arpeggiate chords</label></div></details>

@@ -17,5 +17,13 @@ test('a first visit prepares shared progressions and their audio for offline use
   await offlinePage.getByRole('button', { name: 'Play progression' }).click();
   await expect(offlinePage.getByRole('button', { name: 'Stop progression' })).toBeVisible();
   await offlinePage.getByRole('button', { name: 'Stop progression' }).click();
+  await offlinePage.getByRole('button', { name: 'Generate' }).click();
+  await expect(offlinePage).toHaveURL(/progression=gen-[1-7]{4}/);
+  const chords = offlinePage.getByRole('group', { name: 'Progression chords' }).locator('strong');
+  await expect(chords).toHaveCount(4);
+  const symbols = await chords.allTextContents();
+  const sharedPage = await context.newPage();
+  expect((await sharedPage.goto(offlinePage.url()))?.fromServiceWorker()).toBe(true);
+  await expect(sharedPage.getByRole('group', { name: 'Progression chords' }).locator('strong')).toHaveText(symbols);
   expect(errors).toEqual([]);
 });
