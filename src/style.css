@@ -210,27 +210,37 @@
 [data-theme=light] .focus-chord-top span { color: #516151; }
 [data-theme=light] .scale-reference p span { color: #526052; }
 
-.inversion-picker {
+.strum-controls { display: flex; gap: 4px; }
+.strum-controls .icon-button[aria-pressed=true] {
+  background: #d7f29a;
+  color: #18231a;
+  border-color: #d7f29a;
+}
+[data-theme=light] .strum-controls .icon-button[aria-pressed=true] {
+  background: #dcebd1;
+  border-color: #285f32;
+}
+[data-theme=light] .strum-controls button:focus-visible { outline-color: #285f32; }
+
+.inversion-picker, .inversion-choices {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
+  gap: 6px;
 }
-.inversion-picker select {
-  min-height: 40px;
-  max-width: 100%;
-  padding: 4px 10px;
-  border: 1px solid #747e85;
-  border-radius: 6px;
-  background: #252b33;
-  color: #eff2ee;
+.inversion-picker {
+  gap: 14px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 8px;
+  scroll-padding-inline: 4px;
 }
-.inversions p {
-  margin: 10px 0;
-  color: #aeb8b6;
-  font-size: 13px;
+.inversion-choices .focus-chord {
+  width: 126px;
+  --keyboard-height: 40px;
+  --keyboard-label-size: 10px;
 }
 .inversion-card.focus-chord {
+  --keyboard-height: 44px;
+  --keyboard-label-size: 11px;
   min-height: 110px;
   padding: 10px;
   border-color: #747e85;
@@ -245,11 +255,6 @@
 }
 .inversion-card.focus-chord:hover { border-color: #a8cb7c; }
 .inversion-card:active { background: #30412d; }
-[data-theme=light] .inversion-picker select {
-  background: #fff;
-  color: #233026;
-}
-[data-theme=light] .inversions p { color: #516151; }
 [data-theme=light] .inversion-card.focus-chord { border-color: #68796a; }
 [data-theme=light] .inversion-card.focus-chord:hover { border-color: #285f32; }
 [data-theme=light] .inversion-card:active { background: #c4dcb6; }
@@ -262,7 +267,13 @@
 }
 
 @media (max-width: 380px) {
+  .header-main { gap: 8px; }
+  .header-actions { gap: 4px; }
+  .strum-controls { gap: 3px; }
   .focus-chord { --keyboard-label-size: 11px; }
+  .inversion-card.focus-chord { padding: 8px; gap: 4px; }
+  .inversion-card strong { font-size: 18px; }
+  .inversion-position { font-size: 12px; }
 }
 
 .fission-section {

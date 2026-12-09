@@ -24,7 +24,7 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
   await page.getByRole('group', { name: 'Chord notes' }).getByRole('button', { name: 'Play G♭' }).click();
   await page.getByRole('tab', { name: 'Inversions' }).click();
   const inversions = page.getByRole('tabpanel', { name: 'Inversions' });
-  await expect(inversions.getByRole('combobox', { name: 'Chord' })).toHaveValue('seventh:2');
+  await expect(inversions.getByRole('button', { name: /^E♭m7,/, pressed: true })).toBeVisible();
   await expect(inversions.getByRole('button', { name: /Third inversion/ })).toContainText('Bass D♭');
   await page.getByRole('tab', { name: 'Scale' }).click();
   await expect(page.locator('.scale-reference-grid strong')).toHaveText(['D♭', 'E♭', 'F', 'G♭', 'A♭', 'B♭', 'C']);
@@ -102,24 +102,61 @@ test('shows triad and seventh inversions and plays the chosen voicing', async ({
   await page.goto('/?key=C&scale=major');
   await page.getByRole('tab', { name: 'Inversions' }).click();
   const panel = page.getByRole('tabpanel', { name: 'Inversions' });
-  await expect(panel.getByRole('button')).toHaveCount(3);
+  const positions = panel.getByRole('group', { name: 'Play inversions' });
+  await expect(positions.getByRole('button')).toHaveCount(3);
   await expect(panel.getByRole('button', { name: /Root position/ })).toContainText('C · E · G');
   await expect(panel.getByRole('button', { name: /First inversion/ })).toContainText('E · G · C');
   await expect(panel.getByRole('button', { name: /Second inversion/ })).toContainText('G · C · E');
 
-  const picker = panel.getByRole('combobox', { name: 'Chord' });
-  await picker.selectOption('seventh:5');
+  const picker = panel.getByRole('group', { name: 'Choose chord' });
+  await expect(picker.getByRole('button')).toHaveCount(14);
+  await expect(picker.locator('.mini-piano')).toHaveCount(14);
+  const seventh = picker.getByRole('button', { name: /^G7,/ });
+  await seventh.click();
+  await expect(seventh).toHaveAttribute('aria-pressed', 'true');
   const third = panel.getByRole('button', { name: /Third inversion/ });
   await expect(third).toContainText('G7/F');
   await expect(third).toContainText('F · G · B · D');
+  await expect(third.locator('.mini-note')).toHaveText(['F', 'G', 'B', 'D']);
   await expect(third).toContainText('Bass F');
   await expect(page.locator('html')).not.toHaveAttribute('data-oscillator-starts');
   if (testInfo.project.use.hasTouch) await third.tap();
   else await third.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-oscillator-starts', '4');
-  await picker.selectOption('triad:2');
-  await expect(panel.getByRole('button')).toHaveCount(3);
+  await picker.getByRole('button', { name: /^Dm,/ }).click();
+  await expect(positions.getByRole('button')).toHaveCount(3);
   await expect(panel.getByRole('button', { name: /First inversion/ })).toContainText('Dm/F');
+});
+
+test('strum controls migrate the old preference, change note spacing, and persist', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('its-fission-preferences')) {
+      localStorage.setItem('its-fission-preferences', JSON.stringify({ arpeggiate: true }));
+    }
+    const schedule = window.setTimeout;
+    window.setTimeout = (handler, delay, ...args) => {
+      if (delay === 110 || delay === 220 || delay === 440) {
+        const root = document.documentElement;
+        root.dataset.strumDelays = [root.dataset.strumDelays, delay].filter(Boolean).join(',');
+      }
+      return schedule(handler, delay, ...args);
+    };
+  });
+  await page.goto('/?key=C&scale=major');
+  const controls = page.getByRole('group', { name: 'Strum speed' });
+  await expect(controls.getByRole('button', { name: 'Current strum', pressed: true })).toBeVisible();
+  const play = page.getByRole('button', { name: 'Hear chord C', exact: true });
+  await play.click();
+  await expect(page.locator('html')).toHaveAttribute('data-strum-delays', '110,220');
+
+  await controls.getByRole('button', { name: 'Slow strum' }).click();
+  await page.reload();
+  await expect(controls.getByRole('button', { name: 'Slow strum', pressed: true })).toBeVisible();
+  await play.click();
+  await expect(page.locator('html')).toHaveAttribute('data-strum-delays', '220,440');
+
+  await controls.getByRole('button', { name: 'Together' }).click();
+  await expect(controls.getByRole('button', { name: 'Together', pressed: true })).toBeVisible();
 });
 
 test('arrow keys move between Explore tabs', async ({ page }) => {
@@ -248,7 +285,7 @@ test('fits chord tabs above the fold on a narrow phone', async ({ page }) => {
   }
   await page.getByRole('tab', { name: 'Inversions' }).click();
   const inversions = page.getByRole('tabpanel', { name: 'Inversions' });
-  await expect(inversions.getByRole('button')).toHaveCount(4);
+  await expect(inversions.getByRole('group', { name: 'Play inversions' }).getByRole('button')).toHaveCount(4);
   expect(await inversions.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThan(667);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

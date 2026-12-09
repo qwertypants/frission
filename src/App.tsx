@@ -3,7 +3,7 @@ import { MiniPiano } from './components/MiniPiano';
 import { Inversions } from './components/Inversions';
 import { ChevronDown, Moon, Pause, Play, RefreshCw, Sun } from 'lucide-react';
 import { progressions, type ProgressionTemplate } from './data/progressions';
-import { dispose, onPlaybackChange, playChord, playNote, playProgression, stop } from './lib/audio/engine';
+import { dispose, onPlaybackChange, playChord, playNote, playProgression, stop, type StrumMode } from './lib/audio/engine';
 import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordType, type Root, type ScaleId } from './lib/music-theory';
 import { generatedChords, generateProgression, parseProgressionId, progressionId, type ProgressionDegrees } from './lib/music-theory/progression';
 import { readPreferences, readUrl, savePreferences, writeUrl, type Preferences } from './lib/storage';
@@ -21,6 +21,12 @@ function initialProgression(): Progression {
 
 type ExploreTab = 'triads' | 'sevenths' | 'inversions' | 'scale';
 const exploreTabs: { id: ExploreTab; label: string }[] = [{ id: 'triads', label: 'Triads' }, { id: 'sevenths', label: 'Sevenths' }, { id: 'inversions', label: 'Inversions' }, { id: 'scale', label: 'Scale' }];
+
+const strumModes = [
+  { mode: 'slow', label: 'Slow strum', spacing: 4 },
+  { mode: 'current', label: 'Current strum', spacing: 2 },
+  { mode: 'together', label: 'Together', spacing: 0 },
+] as const satisfies ReadonlyArray<{ mode: StrumMode; label: string; spacing: number }>;
 
 function App() {
   const [prefs, setPrefs] = useState<Preferences>(initialPreferences);
@@ -50,7 +56,7 @@ function App() {
   }, [prefs, view, activeProgressionId]);
   useEffect(() => onPlaybackChange(setPlaying), []);
   useEffect(() => () => dispose(), []);
-  useEffect(() => { stop(); setStep(-1); }, [prefs.key, prefs.scale, view, activeProgressionId]);
+  useEffect(() => { stop(); setStep(-1); }, [prefs.key, prefs.scale, view, activeProgressionId, prefs.strum]);
 
   const generate = () => {
     const sample = Math.random();
@@ -64,7 +70,7 @@ function App() {
       stop();
       setStep(-1);
     } else {
-      void playProgression(progressionChords, prefs.tempo, prefs.arpeggiate, setStep);
+      void playProgression(progressionChords, prefs.tempo, prefs.strum, setStep);
     }
   };
 
@@ -75,7 +81,7 @@ function App() {
   const selectChord = (chord: Chord, type: ChordType) => {
     setSelectedDegree(chord.degree);
     update({ chordType: type });
-    void playChord(chord, prefs.arpeggiate);
+    void playChord(chord, prefs.strum);
   };
   const chooseExploreTab = (tab: ExploreTab) => {
     setExploreTab(tab);
@@ -101,6 +107,16 @@ function App() {
       <div className="header-main">
         <div className="brand-block"><a className="wordmark" href={import.meta.env.BASE_URL} aria-label="its fission home">its <em>fission.</em></a><p>Learn the rules. Discover the feeling.</p></div>
         <div className="header-actions">
+          <div className="strum-controls" role="group" aria-label="Strum speed">
+            {strumModes.map(({ mode, label, spacing }) => (
+              <button key={mode} type="button" className="icon-button" title={label} aria-label={label}
+                aria-pressed={prefs.strum === mode} onClick={() => update({ strum: mode })}>
+                <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  {[0, 1, 2].map(row => <path key={row} d={`M${3 + row * spacing} ${5 + row * 5}h6`}/>)}
+                </svg>
+              </button>
+            ))}
+          </div>
           <button className="icon-button" aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => update({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}>{prefs.theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
         </div>
       </div>
@@ -116,7 +132,7 @@ function App() {
           <div id="explore-panel-sevenths" role="tabpanel" aria-labelledby="explore-tab-sevenths" hidden={exploreTab !== 'sevenths'}>{exploreTab === 'sevenths' && chordTiles(sevenths, 'seventh')}</div>
           <div id="explore-panel-inversions" role="tabpanel" aria-labelledby="explore-tab-inversions" hidden={exploreTab !== 'inversions'}>
             {exploreTab === 'inversions' && <Inversions triads={triads} sevenths={sevenths} chord={selected}
-              chordType={prefs.chordType} arpeggiate={prefs.arpeggiate} onSelect={(chord, type) => {
+              chordType={prefs.chordType} strum={prefs.strum} onSelect={(chord, type) => {
                 stop();
                 setSelectedDegree(chord.degree);
                 update({ chordType: type });
@@ -135,7 +151,7 @@ function App() {
           </div>
         </section>
         <section className="compact-anatomy" aria-label="Chord anatomy">
-          <div className="compact-anatomy-heading"><div><span className="section-label">02 / Selected chord</span><h2>{pretty(selected.symbol)} <small>{selected.roman} · {qualityLabel(selected.quality)}</small></h2></div><button className="play-button" aria-label={`Hear chord ${pretty(selected.symbol)}`} onClick={() => void playChord(selected, prefs.arpeggiate)}><Play size={15} fill="currentColor"/> Play</button></div>
+          <div className="compact-anatomy-heading"><div><span className="section-label">02 / Selected chord</span><h2>{pretty(selected.symbol)} <small>{selected.roman} · {qualityLabel(selected.quality)}</small></h2></div><button className="play-button" aria-label={`Hear chord ${pretty(selected.symbol)}`} onClick={() => void playChord(selected, prefs.strum)}><Play size={15} fill="currentColor"/> Play</button></div>
           <div className="note-pads" role="group" aria-label="Chord notes">{selected.notes.map((note, index) => <button key={index} onClick={() => void playNote(note)} aria-label={`Play ${pretty(note)}`}><small>{selected.formula[index]}</small><strong>{pretty(note)}</strong></button>)}</div>
           <p className="compact-explanation">{explainQuality(selected)} All its notes belong to this scale.</p>
           <p className="compact-formula">Formula {selected.formula.join(' · ')} <span>Semitones {selected.offsets.join(' · ')}</span></p>
@@ -154,7 +170,7 @@ function App() {
                 className="sequence-chord"
                 aria-current={step === index ? 'step' : undefined}
                 aria-label={`Play ${pretty(chord.symbol)}, ${chord.roman}${keyLabel}. Notes ${chord.notes.map(pretty).join(', ')}${bassLabel}`}
-                onClick={() => { setStep(-1); void playChord(chord, prefs.arpeggiate); }}
+                onClick={() => { setStep(-1); void playChord(chord, prefs.strum); }}
               >
                 <span className="sequence-chord-heading">
                   <strong>{pretty(chord.symbol)}</strong>

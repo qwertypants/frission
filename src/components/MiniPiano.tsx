@@ -1,9 +1,9 @@
 import { chroma, isBlack, pianoKeys, pretty, whiteIndex } from '../lib/music-theory';
 
-export function MiniPiano({ notes, root, onPlayNote }: { notes: string[]; root: string; onPlayNote?: (note: string, octave: number) => void }) {
+export function MiniPiano({ notes, root, startMidi, onPlayNote }: { notes: string[]; root: string; startMidi?: number; onPlayNote?: (note: string, octave: number) => void }) {
   const tones = new Map(notes.map(note => [chroma(note), note]));
   const rootChroma = chroma(root);
-  const start = 60 + rootChroma;
+  const start = startMidi ?? 60 + rootChroma;
   const end = start + (onPlayNote ? 12 : 11);
   const blackKeyWidth = 0.66;
   const leftEdge = isBlack(start) ? blackKeyWidth / 2 : 0;

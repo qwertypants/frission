@@ -1,6 +1,7 @@
 import { ROOTS, type Root, type ScaleId, type ChordType } from './music-theory';
-export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; tempo: number; theme: 'dark' | 'light'; arpeggiate: boolean };
-export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', tempo:84, theme:'dark', arpeggiate:false };
+import type { StrumMode } from './audio/engine';
+export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; tempo: number; theme: 'dark' | 'light'; strum: StrumMode };
+export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', tempo:84, theme:'dark', strum:'together' };
 const preferencesKey = 'its-fission-preferences';
 const legacyPreferencesKey = 'its-frisson-preferences';
 
@@ -8,10 +9,12 @@ export function readPreferences(): Preferences {
   try {
     const current = localStorage.getItem(preferencesKey);
     const legacy = current === null ? localStorage.getItem(legacyPreferencesKey) : null;
-    const saved = JSON.parse(current ?? legacy ?? '{}') as Partial<Preferences>;
-    const { scale = defaults.scale, chordType = defaults.chordType, tempo = defaults.tempo, theme = defaults.theme, arpeggiate = defaults.arpeggiate } = saved;
+    const saved = JSON.parse(current ?? legacy ?? '{}') as Partial<Preferences> & { arpeggiate?: boolean };
+    const { scale = defaults.scale, chordType = defaults.chordType, tempo = defaults.tempo, theme = defaults.theme } = saved;
     const key = saved.key && ROOTS.includes(saved.key) ? saved.key : defaults.key;
-    const preferences = { key, scale, chordType, tempo, theme, arpeggiate };
+    const strum = saved.strum === 'slow' || saved.strum === 'current' || saved.strum === 'together'
+      ? saved.strum : saved.arpeggiate === true ? 'current' : defaults.strum;
+    const preferences = { key, scale, chordType, tempo, theme, strum };
 
     if (legacy !== null) {
       try {
