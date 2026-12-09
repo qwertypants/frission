@@ -45,14 +45,14 @@ test('tabs show clear chord shapes and note names in D flat major', async ({ pag
 
 test('scale tones can be played from the keyboard and note labels', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
-    const start = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (when) {
-      start.call(this, when);
-      document.dispatchEvent(new Event('scale-test-oscillator-start'));
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      start.call(this, when, offset, duration);
+      document.dispatchEvent(new Event('scale-test-sample-start'));
     };
     let starts = 0;
-    document.addEventListener('scale-test-oscillator-start', () => {
-      document.documentElement.dataset.oscillatorStarts = String(++starts);
+    document.addEventListener('scale-test-sample-start', () => {
+      document.documentElement.dataset.sampleStarts = String(++starts);
     });
   });
   await page.goto('/?key=F%23&scale=major');
@@ -70,7 +70,7 @@ test('scale tones can be played from the keyboard and note labels', async ({ pag
   expect(lowerBounds.x - keyboardBounds.x).toBeCloseTo(1, 0);
   expect(keyboardBounds.x + keyboardBounds.width - upperBounds.x - upperBounds.width).toBeCloseTo(1, 0);
   const noteLabel = notes.getByRole('button', { name: 'Play E♯' });
-  const audioStarts = () => page.locator('html').evaluate(element => Number(element.dataset.oscillatorStarts ?? 0));
+  const audioStarts = () => page.locator('html').evaluate(element => Number(element.dataset.sampleStarts ?? 0));
   let previousStarts = await audioStarts();
   if (testInfo.project.use.hasTouch) await blackKey.tap();
   else await blackKey.click();
@@ -92,11 +92,11 @@ test('scale tones can be played from the keyboard and note labels', async ({ pag
 
 test('shows triad and seventh inversions and plays the chosen voicing', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
-    const start = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (when) {
-      start.call(this, when);
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      start.call(this, when, offset, duration);
       const root = document.documentElement;
-      root.dataset.oscillatorStarts = String(Number(root.dataset.oscillatorStarts ?? 0) + 1);
+      root.dataset.sampleStarts = String(Number(root.dataset.sampleStarts ?? 0) + 1);
     };
   });
   await page.goto('/?key=C&scale=major');
@@ -119,10 +119,10 @@ test('shows triad and seventh inversions and plays the chosen voicing', async ({
   await expect(third).toContainText('F · G · B · D');
   await expect(third.locator('.mini-note')).toHaveText(['F', 'G', 'B', 'D']);
   await expect(third).toContainText('Bass F');
-  await expect(page.locator('html')).not.toHaveAttribute('data-oscillator-starts');
+  await expect(page.locator('html')).not.toHaveAttribute('data-sample-starts');
   if (testInfo.project.use.hasTouch) await third.tap();
   else await third.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-oscillator-starts', '4');
+  await expect.poll(() => page.locator('html').evaluate(element => Number(element.dataset.sampleStarts ?? 0))).toBeGreaterThanOrEqual(4);
   await picker.getByRole('button', { name: /^Dm,/ }).click();
   await expect(positions.getByRole('button')).toHaveCount(3);
   await expect(panel.getByRole('button', { name: /First inversion/ })).toContainText('Dm/F');
@@ -271,6 +271,52 @@ test('loads shared key and scale and retains selected chord type', async ({ page
   await expect(page.getByLabel('Key and scale')).toHaveValue('F#:minor');
 });
 
+test('instrument buttons switch diagrams and samples, persist, and stop playback', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      start.call(this, when, offset, duration);
+      document.documentElement.dataset.sampleStarts = String(Number(document.documentElement.dataset.sampleStarts ?? 0) + 1);
+    };
+  });
+  const sampleRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/samples/') && request.url().endsWith('.mp3')) sampleRequests.push(request.url());
+  });
+  await page.goto('/?key=F%23&scale=major');
+  const instruments = page.getByRole('group', { name: 'Instrument' });
+  const guitar = instruments.getByRole('button', { name: 'Guitar' });
+  const piano = instruments.getByRole('button', { name: 'Piano' });
+  await expect(piano).toHaveAttribute('aria-pressed', 'true');
+  await expect(guitar).toHaveAttribute('aria-pressed', 'false');
+  await guitar.click();
+  await expect(guitar).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Triads' }).locator('.mini-fretboard')).toHaveCount(7);
+  await expect(page.getByRole('tabpanel', { name: 'Triads' }).locator('.mini-fretboard').first().locator('.fret-position.root .fret-note').first()).toHaveText('F♯');
+  await page.getByRole('tab', { name: 'Scale' }).click();
+  const fretboard = page.getByRole('group', { name: 'Scale fretboard' });
+  await expect(fretboard.getByRole('button', { name: /Play F♯/ }).first()).toBeVisible();
+  await expect(fretboard.getByRole('button', { name: /Play E♯/ }).first()).toBeVisible();
+  await fretboard.getByRole('button', { name: /Play F♯/ }).first().click();
+  await expect.poll(() => sampleRequests.some(url => url.includes('/samples/guitar/'))).toBe(true);
+  await expect.poll(() => page.locator('html').evaluate(element => Number(element.dataset.sampleStarts ?? 0))).toBeGreaterThan(0);
+  await page.reload();
+  await expect(guitar).toHaveAttribute('aria-pressed', 'true');
+  await piano.click();
+  await expect(piano).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Scale' }).click();
+  await page.getByRole('group', { name: 'Scale keyboard' }).getByRole('button', { name: 'Play F♯', exact: true }).click();
+  await expect.poll(() => sampleRequests.some(url => url.includes('/samples/piano/'))).toBe(true);
+  await expect.poll(() => page.locator('html').evaluate(element => Number(element.dataset.sampleStarts ?? 0))).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Fission' }).click();
+  await page.getByRole('button', { name: 'Play progression' }).click();
+  await expect(page.getByRole('button', { name: 'Stop progression' })).toBeVisible();
+  await guitar.click();
+  await expect(page.getByRole('button', { name: 'Play progression' })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 667 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('fits chord tabs above the fold on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 667 });
   await page.goto('/?key=Db&scale=major');
@@ -335,6 +381,36 @@ test('pressed keys and labels meet targeted contrast in both themes', async ({ p
     expect(contrastRatio(colors.rootLabel, colors.blackRootBadge)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colors.toneLabel, colors.whiteTone)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colors.selectedBorder, colors.card)).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test('instrument selection and guitar fretboard markings meet targeted contrast', async ({ page }) => {
+  await page.goto('/?key=F%23&scale=major');
+  const instruments = page.getByRole('group', { name: 'Instrument' });
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    for (const selected of ['Guitar', 'Piano']) {
+      await instruments.getByRole('button', { name: selected }).click();
+      const colors = await page.evaluate(() => {
+        const selected = document.querySelector('.instrument-controls [aria-pressed=true]')!;
+        const unselected = document.querySelector('.instrument-controls [aria-pressed=false]')!;
+        const style = (element: Element) => getComputedStyle(element);
+        return { border: style(selected).borderColor, selectedText: style(selected).color,
+          selectedBackground: style(selected).backgroundColor, unselectedBackground: style(unselected).backgroundColor };
+      });
+      expect(contrastRatio(colors.border, colors.unselectedBackground)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(colors.selectedText, colors.selectedBackground)).toBeGreaterThanOrEqual(4.5);
+    }
+    await instruments.getByRole('button', { name: 'Guitar' }).click();
+    const colors = await page.evaluate(() => {
+      const fretboard = document.querySelector('.mini-fretboard')!;
+      const tone = fretboard.querySelector('.fret-position.tone:not(.root) .fret-note')!;
+      const root = fretboard.querySelector('.fret-position.root .fret-note')!;
+      return { board: getComputedStyle(fretboard).backgroundColor, tone: getComputedStyle(tone).backgroundColor,
+        root: getComputedStyle(root).backgroundColor, rootOutline: getComputedStyle(root).outlineColor };
+    });
+    expect(contrastRatio(colors.tone, colors.board)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(theme === 'light' ? colors.rootOutline : colors.root, colors.board)).toBeGreaterThanOrEqual(3);
   }
 });
 

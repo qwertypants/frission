@@ -1,0 +1,10 @@
+Instrument samples: FluidR3_GM SoundFont by Frank Wen, distributed through
+Benjamin Gleitzman's MIDI.js Soundfonts collection.
+https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM
+
+Licensed under Creative Commons Attribution 3.0 Unported:
+https://creativecommons.org/licenses/by/3.0/
+
+These MP3 files were extracted from the collection's acoustic_grand_piano-mp3.js
+and acoustic_guitar_steel-mp3.js files without changing the audio. The app uses
+nearby samples to play notes that are not included as separate files.

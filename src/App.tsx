@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
-import { MiniPiano } from './components/MiniPiano';
+import { InstrumentDiagram } from './components/InstrumentDiagram';
 import { Inversions } from './components/Inversions';
 import { ChevronDown, Moon, Pause, Play, RefreshCw, Sun } from 'lucide-react';
 import { progressions, type ProgressionTemplate } from './data/progressions';
-import { dispose, onPlaybackChange, playChord, playNote, playProgression, stop, type StrumMode } from './lib/audio/engine';
+import { dispose, onPlaybackChange, playChord, playNote, playProgression, selectInstrument, stop, type Instrument, type StrumMode } from './lib/audio/engine';
 import { chordFromSpec, diatonicChords, explainQuality, getScale, pretty, qualityLabel, ROOTS, type Chord, type ChordType, type Root, type ScaleId } from './lib/music-theory';
 import { generatedChords, generateProgression, parseProgressionId, progressionId, type ProgressionDegrees } from './lib/music-theory/progression';
 import { readPreferences, readUrl, savePreferences, writeUrl, type Preferences } from './lib/storage';
@@ -56,6 +56,7 @@ function App() {
   }, [prefs, view, activeProgressionId]);
   useEffect(() => onPlaybackChange(setPlaying), []);
   useEffect(() => () => dispose(), []);
+  useEffect(() => selectInstrument(prefs.instrument), [prefs.instrument]);
   useEffect(() => { stop(); setStep(-1); }, [prefs.key, prefs.scale, view, activeProgressionId, prefs.strum]);
 
   const generate = () => {
@@ -98,8 +99,14 @@ function App() {
     document.getElementById(`explore-tab-${exploreTabs[next].id}`)?.focus();
   };
   const playScaleNote = (note: string, octave?: number) => void playNote(note, octave);
+  const chooseInstrument = (instrument: Instrument) => {
+    if (prefs.instrument === instrument) return;
+    selectInstrument(instrument);
+    setStep(-1);
+    update({ instrument });
+  };
 
-  const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><MiniPiano notes={chord.notes} root={chord.root}/></button>)}</div>;
+  const chordTiles = (items: Chord[], type: ChordType) => <div className="focus-chord-grid">{items.map(chord => <button key={chord.degree} className={`focus-chord ${selectedDegree === chord.degree && prefs.chordType === type ? 'selected' : ''}`} aria-pressed={selectedDegree === chord.degree && prefs.chordType === type} aria-label={`${type === 'triad' ? 'Triad' : 'Seventh chord'} ${chord.roman}, ${pretty(chord.symbol)}, ${qualityLabel(chord.quality)}. Notes ${chord.notes.map(pretty).join(', ')}. Select and play`} onClick={() => selectChord(chord, type)}><div className="focus-chord-top"><strong>{pretty(chord.symbol)}</strong><span>{chord.roman}</span></div><InstrumentDiagram instrument={prefs.instrument} notes={chord.notes} root={chord.root}/></button>)}</div>;
 
 
   return <div className="app-shell">
@@ -120,7 +127,14 @@ function App() {
           <button className="icon-button" aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => update({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}>{prefs.theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
         </div>
       </div>
-      <nav className="main-nav" aria-label="Primary navigation"><button className={view === 'explore' ? 'current' : ''} onClick={() => setView('explore')}>Explore</button><button className={view === 'fission' ? 'current' : ''} onClick={() => setView('fission')}>Fission</button></nav>
+      <nav className="main-nav" aria-label="Primary navigation"><button className={view === 'explore' ? 'current' : ''} onClick={() => setView('explore')}>Explore</button><button className={view === 'fission' ? 'current' : ''} onClick={() => setView('fission')}>Fission</button>
+        <div className="instrument-controls" role="group" aria-label="Instrument">
+          {(['guitar', 'piano'] as const).map(instrument => <button key={instrument} type="button"
+            aria-pressed={prefs.instrument === instrument} onClick={() => chooseInstrument(instrument)}>
+            {instrument === 'guitar' ? 'Guitar' : 'Piano'}
+          </button>)}
+        </div>
+      </nav>
     </header>
     <main className="workspace">
       <div className="key-picker"><label className="sr-only" htmlFor="key-scale">Key and scale</label><select id="key-scale" aria-label="Key and scale" value={`${prefs.key}:${prefs.scale}`} onChange={event => changeKeyAndScale(event.target.value)}>{(['major', 'minor'] as const).map(id => <optgroup key={id} label={id === 'major' ? 'Major scales' : 'Natural minor scales'}>{ROOTS.map(root => <option key={`${root}:${id}`} value={`${root}:${id}`}>{pretty(root)} {id === 'major' ? 'major' : 'natural minor'}</option>)}</optgroup>)}</select><ChevronDown size={18} aria-hidden="true"/></div>
@@ -131,7 +145,7 @@ function App() {
           <div id="explore-panel-triads" role="tabpanel" aria-labelledby="explore-tab-triads" hidden={exploreTab !== 'triads'}>{exploreTab === 'triads' && chordTiles(triads, 'triad')}</div>
           <div id="explore-panel-sevenths" role="tabpanel" aria-labelledby="explore-tab-sevenths" hidden={exploreTab !== 'sevenths'}>{exploreTab === 'sevenths' && chordTiles(sevenths, 'seventh')}</div>
           <div id="explore-panel-inversions" role="tabpanel" aria-labelledby="explore-tab-inversions" hidden={exploreTab !== 'inversions'}>
-            {exploreTab === 'inversions' && <Inversions triads={triads} sevenths={sevenths} chord={selected}
+            {exploreTab === 'inversions' && <Inversions triads={triads} sevenths={sevenths} chord={selected} instrument={prefs.instrument}
               chordType={prefs.chordType} strum={prefs.strum} onSelect={(chord, type) => {
                 stop();
                 setSelectedDegree(chord.degree);
@@ -140,7 +154,7 @@ function App() {
           </div>
           <div id="explore-panel-scale" role="tabpanel" aria-labelledby="explore-tab-scale" hidden={exploreTab !== 'scale'}>
             {exploreTab === 'scale' && <div className="scale-reference">
-              <MiniPiano notes={scale.notes} root={scale.root} onPlayNote={playScaleNote}/>
+              <InstrumentDiagram instrument={prefs.instrument} notes={scale.notes} root={scale.root} onPlayNote={playScaleNote}/>
               <div className="scale-reference-grid" role="group" aria-label="Scale notes">
                 {scale.notes.map((note, index) => <button key={note} type="button" aria-label={`Play ${pretty(note)}`} onClick={() => playScaleNote(note)}>
                   <small>{scale.formula[index]}</small><strong>{pretty(note)}</strong><span>{scale.steps[index]}</span>
@@ -176,7 +190,7 @@ function App() {
                   <strong>{pretty(chord.symbol)}</strong>
                   <small>{chord.roman}</small>
                 </span>
-                <MiniPiano notes={notes} root={chord.root}/>
+                <InstrumentDiagram instrument={prefs.instrument} notes={notes} root={chord.root} bass={chord.bass}/>
               </button>;
             })}
           </div>

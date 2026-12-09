@@ -1,7 +1,7 @@
 import { ROOTS, type Root, type ScaleId, type ChordType } from './music-theory';
-import type { StrumMode } from './audio/engine';
-export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; tempo: number; theme: 'dark' | 'light'; strum: StrumMode };
-export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', tempo:84, theme:'dark', strum:'together' };
+import type { Instrument, StrumMode } from './audio/engine';
+export type Preferences = { key: Root; scale: ScaleId; chordType: ChordType; tempo: number; theme: 'dark' | 'light'; strum: StrumMode; instrument: Instrument };
+export const defaults: Preferences = { key:'C', scale:'major', chordType:'triad', tempo:84, theme:'dark', strum:'together', instrument:'piano' };
 const preferencesKey = 'its-fission-preferences';
 const legacyPreferencesKey = 'its-frisson-preferences';
 
@@ -14,7 +14,8 @@ export function readPreferences(): Preferences {
     const key = saved.key && ROOTS.includes(saved.key) ? saved.key : defaults.key;
     const strum = saved.strum === 'slow' || saved.strum === 'current' || saved.strum === 'together'
       ? saved.strum : saved.arpeggiate === true ? 'current' : defaults.strum;
-    const preferences = { key, scale, chordType, tempo, theme, strum };
+    const instrument = saved.instrument === 'guitar' ? 'guitar' : defaults.instrument;
+    const preferences = { key, scale, chordType, tempo, theme, strum, instrument };
 
     if (legacy !== null) {
       try {

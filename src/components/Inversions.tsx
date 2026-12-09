@@ -1,8 +1,8 @@
 import { Play } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { playVoicing, type StrumMode } from '../lib/audio/engine';
+import { playVoicing, type Instrument, type StrumMode } from '../lib/audio/engine';
 import { chordInversions, pretty, qualityLabel, type Chord, type ChordType } from '../lib/music-theory';
-import { MiniPiano } from './MiniPiano';
+import { InstrumentDiagram } from './InstrumentDiagram';
 
 const positions = ['Root position', 'First inversion', 'Second inversion', 'Third inversion'];
 
@@ -12,10 +12,11 @@ type InversionsProps = {
   chord: Chord;
   chordType: ChordType;
   strum: StrumMode;
+  instrument: Instrument;
   onSelect: (chord: Chord, type: ChordType) => void;
 };
 
-export function Inversions({ triads, sevenths, chord, chordType, strum, onSelect }: InversionsProps) {
+export function Inversions({ triads, sevenths, chord, chordType, strum, instrument, onSelect }: InversionsProps) {
   const picker = useRef<HTMLDivElement>(null);
   const selectedButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function Inversions({ triads, sevenths, chord, chordType, strum, onSelect
                   aria-pressed={selected} aria-label={`${pretty(choice.symbol)}, ${choice.roman}, ${qualityLabel(choice.quality)}`}
                   onClick={() => onSelect(choice, group.type)}>
                   <span className="focus-chord-top"><strong>{pretty(choice.symbol)}</strong><span>{choice.roman}</span></span>
-                  <MiniPiano notes={choice.notes} root={choice.root} />
+                  <InstrumentDiagram instrument={instrument} notes={choice.notes} root={choice.root} />
                 </button>
               );
             })}
@@ -57,7 +58,7 @@ export function Inversions({ triads, sevenths, chord, chordType, strum, onSelect
             onClick={() => void playVoicing(midi, strum)}>
             <span className="inversion-position"><Play size={13} aria-hidden="true" /><span className="sr-only">Play </span>{positions[index]}</span>
             <strong>{pretty(index ? `${chord.symbol}/${notes[0]}` : chord.symbol)}</strong>
-            <MiniPiano notes={notes} root={chord.root} startMidi={midi[0]} />
+            <InstrumentDiagram instrument={instrument} notes={notes} root={chord.root} bass={notes[0]} startMidi={midi[0]} />
             <span className="sr-only">{notes.map(pretty).join(' · ')}</span>
             <span>Bass {pretty(notes[0])}</span>
           </button>

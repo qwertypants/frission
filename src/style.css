@@ -211,6 +211,25 @@
 [data-theme=light] .scale-reference p span { color: #526052; }
 
 .strum-controls { display: flex; gap: 4px; }
+.instrument-controls { display: flex; gap: 4px; margin-left: auto; }
+.instrument-controls button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #596168;
+  border-radius: 8px;
+  background: #1d2126;
+  color: #e7ebe9;
+  font-size: 13px;
+  font-weight: 700;
+}
+.instrument-controls button[aria-pressed=true] {
+  background: #d7f29a;
+  border-color: #d7f29a;
+  color: #18231a;
+}
+[data-theme=light] .instrument-controls button { background: #fff; color: #1d281e; border-color: #8e9c90; }
+[data-theme=light] .instrument-controls button[aria-pressed=true] { background: #dcebd1; color: #1e2b20; border-color: #285f32; }
+[data-theme=light] .instrument-controls button:focus-visible { outline-color: #285f32; }
 .strum-controls .icon-button[aria-pressed=true] {
   background: #d7f29a;
   color: #18231a;
@@ -274,6 +293,60 @@
   .inversion-card.focus-chord { padding: 8px; gap: 4px; }
   .inversion-card strong { font-size: 18px; }
   .inversion-position { font-size: 12px; }
+}
+
+.mini-fretboard {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, 16px);
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #596168;
+  border-radius: 4px;
+  background: #9c8063;
+}
+.fret-position {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid #544537;
+  background: linear-gradient(transparent 46%, #d4d6d4 46%, #d4d6d4 54%, transparent 54%);
+  color: #fff;
+}
+.fret-position:nth-child(6n + 1) { border-right-width: 3px; }
+.fret-position.tone .fret-note {
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 2px;
+  border-radius: 8px;
+  background: #1d3a20;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.fret-position.root .fret-note { background: #e7f8bc; color: #202932; }
+.fret-position.bass .fret-note { outline: 2px solid #fff; outline-offset: -2px; }
+.fret-position.root.bass .fret-note { outline-color: #202932; }
+.mini-fretboard.playable { grid-template-rows: repeat(6, 30px); margin-bottom: 8px; }
+.mini-fretboard.playable .fret-note { min-width: 26px; height: 26px; border-radius: 14px; font-size: 13px; }
+.mini-fretboard.playable button.fret-position:focus-visible { z-index: 1; outline: 2px solid #fff; outline-offset: -3px; }
+.mini-fretboard.playable button.fret-position:active { filter: brightness(.8); }
+[data-theme=light] .mini-fretboard { background: #c9ab88; border-color: #68796a; }
+[data-theme=light] .fret-position.tone .fret-note { background: #285f32; }
+[data-theme=light] .fret-position.root .fret-note { background: #e7f8bc; color: #202932; outline: 2px solid #285f32; outline-offset: -1px; }
+
+@media (max-width: 600px) {
+  .main-nav { align-items: center; }
+  .main-nav > button { padding: 8px 10px; }
+  .main-nav .instrument-controls button { min-height: 34px; padding: 0 8px; font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .main-nav .instrument-controls button { padding: 0 6px; }
 }
 
 .fission-section {

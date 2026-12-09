@@ -1,10 +1,13 @@
 import { midiFor, type Chord } from '../music-theory';
 import type * as ToneType from 'tone';
 export type StrumMode = 'slow' | 'current' | 'together';
+export type Instrument = 'guitar' | 'piano';
 const outputLevelDb = -12;
 let tone: typeof ToneType | null = null;
-let synth: ToneType.PolySynth | null = null;
+let synth: ToneType.Sampler | null = null;
 let output: ToneType.Volume | null = null;
+let instrument: Instrument = 'piano';
+let loading: Promise<void> | null = null;
 let timers: number[] = [];
 let generation = 0;
 const callbacks = new Set<(value: boolean) => void>();
@@ -13,12 +16,28 @@ export function onPlaybackChange(callback: (value: boolean) => void) { callbacks
 async function ready() {
   tone ??= await import('tone');
   await tone.start();
-  if (!output) { output = new tone.Volume(outputLevelDb).toDestination(); synth = new tone.PolySynth(tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.018, decay: 0.28, sustain: 0.22, release: 1.2 } }).connect(output); }
+  if (!output) output = new tone.Volume(outputLevelDb).toDestination();
+  if (!synth && !loading) {
+    const notes = ['C2','Eb2','Gb2','A2','C3','Eb3','Gb3','A3','C4','Eb4','Gb4','A4','C5','Eb5','Gb5','A5','C6','Eb6'];
+    const urls = Object.fromEntries(notes.map(note => [note, `${note}.mp3`]));
+    loading = new Promise<void>((resolve, reject) => {
+      synth = new tone!.Sampler({ urls, baseUrl: `${import.meta.env.BASE_URL}samples/${instrument}/`, onload: resolve, onerror: reject }).connect(output!);
+    });
+  }
+  await loading;
   return tone;
 }
 export function stop() { generation++; timers.forEach(clearTimeout); timers = []; synth?.releaseAll(); setPlaying(false); }
+export function selectInstrument(value: Instrument) {
+  if (instrument === value) return;
+  stop();
+  synth?.dispose();
+  synth = null;
+  loading = null;
+  instrument = value;
+}
 function hz(midi: number) { return tone!.Frequency(midi, 'midi').toFrequency(); }
-export async function playNote(note: string, octave = 4) { await ready(); synth?.triggerAttackRelease(hz(midiFor(note, octave)), '8n'); }
+export async function playNote(note: string, octave = 4) { const run = generation; await ready(); if (run === generation) synth?.triggerAttackRelease(hz(midiFor(note, octave)), '8n'); }
 function voiced(chord: Chord, previous?: number[]): number[] {
   const notes = chord.notes.map(n => midiFor(n, 4));
   if (!previous) return withBass(chord, notes);
@@ -54,4 +73,4 @@ export async function playProgression(chords: Chord[], tempo: number, strum: Str
   });
   timers.push(window.setTimeout(() => { onStep(-1); setPlaying(false); }, chords.length * beat * 2));
 }
-export function dispose() { stop(); synth?.dispose(); output?.dispose(); synth = null; output = null; }
+export function dispose() { stop(); synth?.dispose(); output?.dispose(); synth = null; output = null; loading = null; }
